@@ -1,51 +1,54 @@
 const dotenv = require('dotenv');
 dotenv.config();
-const mongoose = require('mongoose');
+
 const express = require('express');
-const jwt = require('jsonwebtoken'); // <-- 1. Import jsonwebtoken
-const app = express();
+const jwt = require('jsonwebtoken');
+const cors = require('cors');
+const cookieParser = require('cookie-parser');
+
 const connectToDB = require('../config/db');
-// models
 const productModel = require('../models/product');
 const Admin = require('../models/Admin');
 const Cart = require('../models/Cart');
-const  CheckoutModel = require('../models/Checkout')
-// middlewares
+const CheckoutModel = require('../models/Checkout');
 const isAdmin = require('../middleware/checkAdmin');
-const cors = require('cors');
-const cookieParser = require('cookie-parser');
-const bcrypt = require('bcrypt')
+
+const app = express();
+const port = process.env.PORT || 3000;
+
+const allowedOrigins = [
+  'http://localhost:5173',
+  process.env.FRONTEND_URL,
+].filter(Boolean);
+
 const corsOptions = {
-  origin: ['http://localhost:5173'].filter(Boolean),
+  origin: (origin, callback) => {
+    if (!origin || allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
+    return callback(new Error('Not allowed by CORS'));
+  },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization', 'session-id'],
 };
+
 const formatPKPhone = (phone = '') => {
   const digits = String(phone).replace(/\D/g, '');
   if (!digits) return '';
   if (digits.startsWith('0')) return `92${digits.slice(1)}`;
   return digits.startsWith('92') ? digits : `92${digits}`;
 };
+
 app.use(cors(corsOptions));
 app.use(cookieParser());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-let indexCleaned = false;
+
+// Ensure DB connection per request (safe for serverless & local)
 app.use(async (req, res, next) => {
   try {
     await connectToDB();
-    if (!indexCleaned && mongoose.connection.db) {
-      indexCleaned = true;
-      const productsCol = mongoose.connection.db.collection('products');
-      const indexes = await productsCol.indexes();
-      for (const idx of indexes) {
-        if (idx.name !== '_id_') {
-          await productsCol.dropIndex(idx.name);
-          console.log('Dropped stale index:', idx.name);
-        }
-      }
-    }
     next();
   } catch (error) {
     console.error('Database connection failed:', error);
@@ -55,10 +58,11 @@ app.use(async (req, res, next) => {
     });
   }
 });
-const port = 3000;
+
 app.get('/', (req, res) => {
   res.status(200).json({ ok: true, service: "Mama's Frozen Kitchen API" });
 });
+
 app.get('/api/products', async (req, res) => {
   try {
     const products = await productModel.find({}).sort({ createdAt: -1 });
@@ -75,6 +79,29 @@ app.get('/api/products', async (req, res) => {
     });
   }
 });
+
+app.get('/api/products/:id', async (req, res) => {
+  try {
+    const product = await productModel.findById(req.params.id);
+    if (!product) {
+      return res.status(404).json({
+        success: false,
+        message: 'Product not found',
+      });
+    }
+    res.status(200).json({
+      success: true,
+      product,
+    });
+  } catch (error) {
+    console.error('GET SINGLE PRODUCT ERROR:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to fetch product details',
+    });
+  }
+});
+
 app.post('/api/post-product', isAdmin, async (req, res) => {
   try {
     const {
@@ -120,6 +147,7 @@ app.post('/api/post-product', isAdmin, async (req, res) => {
     });
   }
 });
+
 app.post('/api/admin/login', async (req, res) => {
   const email = req.body.email ? req.body.email.trim().toLowerCase() : '';
   const password = req.body.password ? req.body.password.trim() : '';
@@ -129,7 +157,6 @@ app.post('/api/admin/login', async (req, res) => {
   }
 
   try {
-    // <-- 4. Explicitly select +password in case select: false is set on your schema
     const admin = await Admin.findOne({ email }).select('+password');
     if (!admin) {
       return res.status(401).json({ success: false, message: 'Invalid credentials.' });
@@ -166,6 +193,7 @@ app.post('/api/admin/login', async (req, res) => {
     return res.status(500).json({ success: false, message: 'Server error.' });
   }
 });
+
 app.get('/api/admin-products', isAdmin, async (req, res) => {
   try {
     const products = await productModel.find({}).sort({ createdAt: -1 });
@@ -183,93 +211,73 @@ app.get('/api/admin-products', isAdmin, async (req, res) => {
     });
   }
 });
-app.get('/api/product-details/:id', async (req, res) => {
-  try {
-    const product = await productModel.findById(req.params.id);
-    if (!product) {
-      return res.status(404).json({
-        success: false,
-        message: 'Product not found',
-      });
-    }
-    res.status(200).json({
-      success: true,
-      product,
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: 'Invalid product ID or server error',
-      error: error.message,
-    });
-  }
-});
+
 app.get('/api/cart-product', async (req, res) => {
   try {
     const sessionId = req.headers['session-id'];
     const cart = await Cart.findOne({ sessionId }).populate('items.productId');
     return res.status(200).json({
       success: true,
-      data: cart ? cart.items : []
+      data: cart ? cart.items : [],
     });
   } catch (error) {
-    console.error("Error fetching cart:", error);
-    return res.status(500).json({ success: false, message: "Failed to fetch cart" });
+    console.error('Error fetching cart:', error);
+    return res.status(500).json({ success: false, message: 'Failed to fetch cart' });
   }
 });
+
 app.post('/api/cart-product/:id', async (req, res) => {
-    try {
-        const productId = req.params.id;
-        const sessionId = req.headers['session-id'];
-        const delta = Number(req.body.quantity ?? 1); // Default to +1 if omitted
+  try {
+    const productId = req.params.id;
+    const sessionId = req.headers['session-id'];
+    const delta = Number(req.body.quantity ?? 1);
 
-        if (!sessionId) {
-            return res.status(400).json({ success: false, message: "Session ID missing" });
-        }
-        if (Number.isNaN(delta) || delta === 0) {
-            return res.status(400).json({ success: false, message: "Invalid quantity change" });
-        }
-
-        const product = await productModel.findById(productId);
-        if (!product) {
-            return res.status(404).json({ success: false, message: "Product not found" });
-        }
-
-        let cart = await Cart.findOne({ sessionId });
-        if (!cart) {
-            cart = new Cart({ sessionId, items: [] });
-        }
-
-        const itemIndex = cart.items.findIndex(item => item.productId.toString() === productId);
-        const currentQuantityInCart = itemIndex > -1 ? cart.items[itemIndex].quantity : 0;
-        const requestedQuantity = currentQuantityInCart + delta;
-
-        // Only block out-of-stock when increasing quantity
-        if (delta > 0 && (product.stockQuantity <= 0 || requestedQuantity > product.stockQuantity)) {
-            return res.status(400).json({
-                success: false,
-                message: `You cannot add more. Only ${product.stockQuantity} left in stock.`
-            });
-        }
-
-        if (requestedQuantity < 1) {
-            // Remove item if quantity drops below 1, or return 400 if you prefer explicit delete
-            if (itemIndex > -1) {
-                cart.items.splice(itemIndex, 1);
-            }
-        } else if (itemIndex > -1) {
-            cart.items[itemIndex].quantity = requestedQuantity;
-        } else {
-            cart.items.push({ productId, quantity: requestedQuantity });
-        }
-
-        await cart.save();
-        res.status(200).json({ success: true, message: "Cart updated" });
-    } catch (error) {
-        console.error("SERVER ERROR:", error);
-        res.status(500).json({ success: false, message: "Server error" });
+    if (!sessionId) {
+      return res.status(400).json({ success: false, message: 'Session ID missing' });
     }
+    if (Number.isNaN(delta) || delta === 0) {
+      return res.status(400).json({ success: false, message: 'Invalid quantity change' });
+    }
+
+    const product = await productModel.findById(productId);
+    if (!product) {
+      return res.status(404).json({ success: false, message: 'Product not found' });
+    }
+
+    let cart = await Cart.findOne({ sessionId });
+    if (!cart) {
+      cart = new Cart({ sessionId, items: [] });
+    }
+
+    const itemIndex = cart.items.findIndex((item) => item.productId.toString() === productId);
+    const currentQuantityInCart = itemIndex > -1 ? cart.items[itemIndex].quantity : 0;
+    const requestedQuantity = currentQuantityInCart + delta;
+
+    if (delta > 0 && (product.stockQuantity <= 0 || requestedQuantity > product.stockQuantity)) {
+      return res.status(400).json({
+        success: false,
+        message: `You cannot add more. Only ${product.stockQuantity} left in stock.`,
+      });
+    }
+
+    if (requestedQuantity < 1) {
+      if (itemIndex > -1) {
+        cart.items.splice(itemIndex, 1);
+      }
+    } else if (itemIndex > -1) {
+      cart.items[itemIndex].quantity = requestedQuantity;
+    } else {
+      cart.items.push({ productId, quantity: requestedQuantity });
+    }
+
+    await cart.save();
+    res.status(200).json({ success: true, message: 'Cart updated' });
+  } catch (error) {
+    console.error('SERVER ERROR:', error);
+    res.status(500).json({ success: false, message: 'Server error' });
+  }
 });
+
 app.post('/api/checkout', async (req, res) => {
   try {
     const sessionId = req.headers['session-id'];
@@ -295,9 +303,8 @@ app.post('/api/checkout', async (req, res) => {
     }));
 
     const subtotal = orderItems.reduce((sum, i) => sum + i.price * i.quantity, 0);
-    const deliveryFee = 0; // Paid directly by customer to Bykea / inDrive rider
+    const deliveryFee = 0;
     const totalAmount = subtotal;
-
     const orderNumber = `MFK-${Math.floor(10000 + Math.random() * 90000)}`;
 
     const newOrder = await CheckoutModel.create({
@@ -311,27 +318,17 @@ app.post('/api/checkout', async (req, res) => {
       orderNotes,
     });
 
-    // Clear user's cart after placing order
     await Cart.deleteOne({ sessionId });
 
-    // Automatic WhatsApp notification via Meta Cloud API (if configured in .env)
+    // Automatic WhatsApp notification via Meta Cloud API (when configured)
     try {
       const targetNumber = customer?.whatsapp || customer?.phone;
       if (process.env.WHATSAPP_TOKEN && process.env.WHATSAPP_PHONE_ID && targetNumber) {
         const customerPhone = formatPKPhone(targetNumber);
-        const itemLines = orderItems
-          .map((i) => `• ${i.title} x${i.quantity} = Rs. ${i.price * i.quantity}`)
-          .join('\n');
-
-        const messageBody =
-          `Assalam-o-Alaikum ${customer.fullName}!\n` +
-          `Your Mama's Frozen Kitchen order (${orderNumber}) is confirmed:\n\n` +
-          `${itemLines}\n\n` +
-          `Subtotal: Rs. ${totalAmount}\n` +
-          `Delivery: Via Bykea / inDrive (COD & rider fare vary by address).`;
+        const itemSummary = orderItems.map((i) => `${i.title} (x${i.quantity})`).join(', ');
 
         const waRes = await fetch(
-          `https://graph.facebook.com/v21.0/${process.env.WHATSAPP_PHONE_ID}/messages`,
+          `https://graph.facebook.com/v25.0/${process.env.WHATSAPP_PHONE_ID}/messages`,
           {
             method: 'POST',
             headers: {
@@ -341,8 +338,22 @@ app.post('/api/checkout', async (req, res) => {
             body: JSON.stringify({
               messaging_product: 'whatsapp',
               to: customerPhone,
-              type: 'text',
-              text: { body: messageBody },
+              type: 'template',
+              template: {
+                name: 'order_confirmation',
+                language: { code: 'en' },
+                components: [
+                  {
+                    type: 'body',
+                    parameters: [
+                      { type: 'text', text: customer.fullName },
+                      { type: 'text', text: orderNumber },
+                      { type: 'text', text: itemSummary },
+                      { type: 'text', text: `Rs. ${totalAmount}` },
+                    ],
+                  },
+                ],
+              },
             }),
           }
         );
@@ -369,7 +380,7 @@ app.post('/api/checkout', async (req, res) => {
     });
   }
 });
-// Get all orders (newest first)
+
 app.get('/api/admin/orders', isAdmin, async (req, res) => {
   try {
     const orders = await CheckoutModel.find({}).sort({ createdAt: -1 });
@@ -379,7 +390,7 @@ app.get('/api/admin/orders', isAdmin, async (req, res) => {
     return res.status(500).json({ success: false, message: 'Failed to fetch orders' });
   }
 });
-// Update orderStatus or paymentStatus
+
 app.patch('/api/admin/orders/:id', isAdmin, async (req, res) => {
   try {
     const { orderStatus, paymentStatus } = req.body;
@@ -403,30 +414,7 @@ app.patch('/api/admin/orders/:id', isAdmin, async (req, res) => {
     return res.status(500).json({ success: false, message: error.message });
   }
 });
-// 1. GET single product by ID (Public)
-app.get('/api/products/:id', async (req, res) => {
-  try {
-    const product = await productModel.findById(req.params.id);
 
-    if (!product) {
-      return res.status(404).json({
-        success: false,
-        message: 'Product not found',
-      });
-    }
-
-    res.status(200).json({
-      success: true,
-      product,
-    });
-  } catch (error) {
-    console.error('GET SINGLE PRODUCT ERROR:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Failed to fetch product details',
-    });
-  }
-});
 app.put('/api/admin/products/:id', isAdmin, async (req, res) => {
   try {
     const { title, description, category, price, isAvailable, packInfo, productImages } = req.body;
@@ -454,31 +442,32 @@ app.put('/api/admin/products/:id', isAdmin, async (req, res) => {
     res.status(500).json({ success: false, message: error.message });
   }
 });
+
 app.get('/api/admin-page', isAdmin, async (req, res) => {
-    try {
-        const admin = await Admin.findOne({ email: req.admin.email });
-        console.log(admin)
-        if (!admin) {
-            return res.status(401).json({
-                message: "Admin not found",
-                data: [],
-                success: false
-            })
-        }
-        res.status(200).json({
-            message: ".....",
-            success: true,
-            data: admin
-        })
-    } catch (error) {
-        console.error('Admin details loading error:', error);
-        res.status(500).json({
-            success: false,
-            message: "Failed to get Admin details. Please check the data.",
-            error: error.message
-        });
+  try {
+    const admin = await Admin.findOne({ email: req.admin.email }).select('-password');
+    if (!admin) {
+      return res.status(401).json({
+        message: 'Admin not found',
+        data: [],
+        success: false,
+      });
     }
-})
+    res.status(200).json({
+      message: 'Admin details fetched',
+      success: true,
+      data: admin,
+    });
+  } catch (error) {
+    console.error('Admin details loading error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to get Admin details. Please check the data.',
+      error: error.message,
+    });
+  }
+});
+
 app.put('/api/change-password', isAdmin, async (req, res) => {
   try {
     const { oldPassword, newPassword } = req.body;
@@ -535,6 +524,11 @@ app.put('/api/change-password', isAdmin, async (req, res) => {
     });
   }
 });
-app.listen(port, () => {
-  console.log(`Example app listening on port ${port}`);
-});
+
+if (!process.env.VERCEL) {
+  app.listen(port, () => {
+    console.log(`Server listening on port ${port}`);
+  });
+}
+
+module.exports = app;
