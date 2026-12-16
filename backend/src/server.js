@@ -529,9 +529,10 @@ app.put('/api/change-password', isAdmin, async (req, res) => {
 });
 
 if (!process.env.VERCEL) {
-  app.listen(port, () => {
-    console.log(`Server listening on port ${port}`);
-  });
+    const PORT = process.env.PORT || 3000;
+    app.listen(PORT, () => {
+        console.log(`Server running locally on http://localhost:${PORT}`);
+    });
 }
 
 module.exports = app;
