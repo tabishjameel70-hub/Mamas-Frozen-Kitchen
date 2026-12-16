@@ -5,7 +5,7 @@ import Checkout from '../pages/Checkout';
 import AdminDashboard from '../pages/AdminDashboard';
 import AdminProducts from '../pages/AdminProducts';
 import WhatsAppFloat from '../components/WhatsAppFloat';
-import Footer from '../components/Footer';
+import Footer from '../components/footer';
 import AdminLogin from '../pages/adminLogin';
 import Navbar from '../components/Navbar';
 import AdminOrders from '../pages/adminOrders';
