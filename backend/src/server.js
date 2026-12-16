@@ -56,6 +56,9 @@ app.use(async (req, res, next) => {
   }
 });
 const port = 3000;
+app.get('/', (req, res) => {
+  res.status(200).json({ ok: true, service: "Mama's Frozen Kitchen API" });
+});
 app.get('/api/products', async (req, res) => {
   try {
     const products = await productModel.find({}).sort({ createdAt: -1 });
