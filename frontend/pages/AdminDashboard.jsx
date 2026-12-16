@@ -14,6 +14,8 @@ import {
   ChefHat,
   ArrowUpRight,
   Clock,
+  Menu,
+  X,
 } from 'lucide-react';
 
 const SIDEBAR_ITEMS = [
@@ -31,6 +33,7 @@ export default function AdminDashboard() {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [hoveredPoint, setHoveredPoint] = useState(null);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   useEffect(() => {
     const fetchDashboardData = async () => {
@@ -59,7 +62,24 @@ export default function AdminDashboard() {
     fetchDashboardData();
   }, []);
 
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') setMobileNavOpen(false);
+    };
+    if (mobileNavOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = '';
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [mobileNavOpen]);
+
   const handleLogout = () => {
+    setMobileNavOpen(false);
     localStorage.removeItem('token');
     navigate('/admin/login', { replace: true });
   };
@@ -250,24 +270,51 @@ export default function AdminDashboard() {
     }
   };
 
+  const tooltipLeftPercent = hoveredPoint
+    ? Math.min(Math.max((hoveredPoint.x / 620) * 100, 18), 82)
+    : 50;
+
   return (
-    <div className="min-h-screen bg-[#141414] text-white flex font-sans selection:bg-[#FF7315] selection:text-white">
-      {/* Left Sidebar */}
-      <aside className="w-64 bg-[#181818] border-r border-[#262626] flex flex-col justify-between p-5 shrink-0">
+    <div className="min-h-screen w-full overflow-x-hidden bg-[#141414] text-white flex font-sans selection:bg-[#FF7315] selection:text-white">
+      {/* Mobile Sidebar Backdrop */}
+      {mobileNavOpen && (
+        <div
+          onClick={() => setMobileNavOpen(false)}
+          className="fixed inset-0 z-40 bg-black/65 backdrop-blur-xs lg:hidden"
+        />
+      )}
+
+      {/* Left Sidebar (Drawer on mobile/tablet, sticky rail on desktop) */}
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 w-64 bg-[#181818] border-r border-[#262626] flex flex-col justify-between p-5 shrink-0 transition-transform duration-300 ease-out lg:static lg:translate-x-0 ${
+          mobileNavOpen ? 'translate-x-0' : '-translate-x-full'
+        }`}
+      >
         <div>
-          {/* Brand Logo */}
-          <div className="flex items-center gap-3 px-2 mb-8">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#FFB03A] to-[#FF7315] flex items-center justify-center text-white shadow-md">
-              <ChefHat className="w-6 h-6 stroke-[2.2]" />
+          {/* Brand Logo & Mobile Close */}
+          <div className="flex items-center justify-between px-2 mb-8">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#FFB03A] to-[#FF7315] flex items-center justify-center text-white shadow-md shrink-0">
+                <ChefHat className="w-6 h-6 stroke-[2.2]" />
+              </div>
+              <div className="leading-tight min-w-0">
+                <span className="block font-extrabold text-lg tracking-tight text-white italic truncate">
+                  Mama&apos;s
+                </span>
+                <span className="block font-semibold text-xs text-neutral-400 -mt-0.5 italic truncate">
+                  Frozen Kitchen
+                </span>
+              </div>
             </div>
-            <div className="leading-tight">
-              <span className="block font-extrabold text-lg tracking-tight text-white italic">
-                Mama&apos;s
-              </span>
-              <span className="block font-semibold text-xs text-neutral-400 -mt-0.5 italic">
-                Frozen Kitchen
-              </span>
-            </div>
+
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen(false)}
+              aria-label="Close navigation menu"
+              className="lg:hidden w-8 h-8 rounded-lg bg-[#222222] text-neutral-400 hover:text-white flex items-center justify-center cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
           </div>
 
           {/* Navigation Items */}
@@ -279,6 +326,7 @@ export default function AdminDashboard() {
                   key={item.to}
                   to={item.to}
                   end={item.end}
+                  onClick={() => setMobileNavOpen(false)}
                   className={({ isActive }) =>
                     `w-full flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all ${
                       isActive
@@ -287,8 +335,8 @@ export default function AdminDashboard() {
                     }`
                   }
                 >
-                  <Icon className="w-4 h-4 stroke-[2.2]" />
-                  <span>{item.label}</span>
+                  <Icon className="w-4 h-4 stroke-[2.2] shrink-0" />
+                  <span className="truncate">{item.label}</span>
                 </NavLink>
               );
             })}
@@ -300,7 +348,7 @@ export default function AdminDashboard() {
           onClick={handleLogout}
           className="w-full flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold text-neutral-400 hover:text-rose-400 hover:bg-[#222222] transition-colors cursor-pointer mt-6"
         >
-          <LogOut className="w-4 h-4 stroke-[2.2]" />
+          <LogOut className="w-4 h-4 stroke-[2.2] shrink-0" />
           <span>Logout</span>
         </button>
       </aside>
@@ -308,34 +356,51 @@ export default function AdminDashboard() {
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Header */}
-        <header className="h-20 px-8 border-b border-[#242424] flex items-center justify-between gap-4 bg-[#161616]">
-          <div className="relative w-full max-w-md">
-            <Search className="w-4 h-4 text-neutral-500 absolute left-4 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              onKeyDown={handleGlobalSearch}
-              placeholder="Search orders or press Enter..."
-              className="w-full bg-[#222222] text-sm text-white placeholder-neutral-500 pl-11 pr-4 py-2.5 rounded-xl border border-[#2E2E2E] focus:outline-none focus:border-[#FF7315] transition-colors"
-            />
+        <header className="min-h-16 sm:h-20 px-4 sm:px-6 lg:px-8 py-3 border-b border-[#242424] flex items-center justify-between gap-2.5 sm:gap-4 bg-[#161616] sticky top-0 z-30">
+          <div className="flex items-center gap-2.5 flex-1 max-w-md min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen(true)}
+              aria-label="Open navigation menu"
+              className="lg:hidden w-10 h-10 rounded-xl bg-[#222222] border border-[#2E2E2E] text-neutral-200 hover:text-white flex items-center justify-center shrink-0 cursor-pointer"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+
+            <div className="relative w-full min-w-0">
+              <Search className="w-4 h-4 text-neutral-500 absolute left-3.5 sm:left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                onKeyDown={handleGlobalSearch}
+                placeholder="Search orders, press Enter..."
+                className="w-full bg-[#222222] text-xs sm:text-sm text-white placeholder-neutral-500 pl-9 sm:pl-11 pr-3 sm:pr-4 py-2 sm:py-2.5 rounded-xl border border-[#2E2E2E] focus:outline-none focus:border-[#FF7315] transition-colors"
+              />
+            </div>
           </div>
 
-          <button className="flex items-center gap-3 hover:bg-[#222222] px-3 py-1.5 rounded-xl transition-colors cursor-pointer">
+          <button
+            type="button"
+            onClick={() => navigate('/admin/settings')}
+            className="flex items-center gap-2 sm:gap-3 hover:bg-[#222222] px-2 sm:px-3 py-1.5 rounded-xl transition-colors cursor-pointer shrink-0"
+          >
             <img
               src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80"
               alt="Admin Avatar"
-              className="w-9 h-9 rounded-full object-cover border border-[#383838]"
+              className="w-8 h-8 sm:w-9 sm:h-9 rounded-full object-cover border border-[#383838] shrink-0"
             />
-            <span className="text-sm font-semibold text-neutral-200">Admin</span>
-            <ChevronDown className="w-4 h-4 text-neutral-400" />
+            <span className="hidden sm:inline text-sm font-semibold text-neutral-200">
+              Admin
+            </span>
+            <ChevronDown className="hidden sm:block w-4 h-4 text-neutral-400" />
           </button>
         </header>
 
         {/* Dashboard Body */}
-        <main className="p-8 space-y-6 overflow-y-auto">
+        <main className="p-4 sm:p-6 lg:p-8 space-y-5 sm:space-y-6 flex-1 min-w-0">
           {/* 4 KPI Stat Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5 sm:gap-5">
             {kpiCards.map((card) => {
               const Icon = card.icon;
               return (
@@ -346,26 +411,26 @@ export default function AdminDashboard() {
                       ? navigate('/admin/orders')
                       : undefined
                   }
-                  className={`bg-[#1E1E1E] border border-[#2A2A2A] rounded-2xl p-5 flex items-center gap-4 hover:border-[#3A3A3A] transition-colors ${
+                  className={`bg-[#1E1E1E] border border-[#2A2A2A] rounded-2xl p-4 sm:p-5 flex items-center gap-3.5 sm:gap-4 hover:border-[#3A3A3A] transition-colors min-w-0 ${
                     card.id === 'orders' || card.id === 'pending' ? 'cursor-pointer' : ''
                   }`}
                 >
                   <div
-                    className={`w-13 h-13 rounded-2xl ${card.iconBg} ${card.iconColor} flex items-center justify-center shrink-0 shadow-lg`}
+                    className={`w-11 h-11 sm:w-13 sm:h-13 rounded-2xl ${card.iconBg} ${card.iconColor} flex items-center justify-center shrink-0 shadow-lg`}
                   >
-                    <Icon className="w-6 h-6 stroke-[2.2]" />
+                    <Icon className="w-5 h-5 sm:w-6 sm:h-6 stroke-[2.2]" />
                   </div>
 
-                  <div>
-                    <p className="text-xs font-medium text-neutral-400">
+                  <div className="min-w-0">
+                    <p className="text-xs font-medium text-neutral-400 truncate">
                       {card.title}
                     </p>
-                    <p className="text-2xl font-extrabold tracking-tight text-white mt-0.5">
+                    <p className="text-lg sm:text-2xl font-extrabold tracking-tight text-white mt-0.5 truncate">
                       {card.value}
                     </p>
-                    <div className="flex items-center gap-1 mt-1 text-[11px] font-semibold text-neutral-400">
-                      <ArrowUpRight className="w-3.5 h-3.5 text-emerald-400" />
-                      <span>{card.subtext}</span>
+                    <div className="flex items-center gap-1 mt-1 text-[11px] font-semibold text-neutral-400 truncate">
+                      <ArrowUpRight className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                      <span className="truncate">{card.subtext}</span>
                     </div>
                   </div>
                 </div>
@@ -374,13 +439,13 @@ export default function AdminDashboard() {
           </div>
 
           {/* Bottom Grid: Sales Overview Chart + Top Products */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
             {/* Sales Overview Card */}
-            <div className="lg:col-span-8 bg-[#1E1E1E] border border-[#2A2A2A] rounded-2xl p-6 flex flex-col justify-between">
-              <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-                <div>
-                  <div className="flex items-center gap-2.5">
-                    <h2 className="text-lg font-bold text-white tracking-tight">
+            <div className="lg:col-span-8 bg-[#1E1E1E] border border-[#2A2A2A] rounded-2xl p-4 sm:p-6 flex flex-col justify-between min-w-0">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 sm:mb-6">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="text-base sm:text-lg font-bold text-white tracking-tight">
                       Sales Overview
                     </h2>
                     <span className="px-2.5 py-0.5 rounded-full bg-[#FF7315]/15 text-[#FF7315] text-xs font-bold">
@@ -393,10 +458,11 @@ export default function AdminDashboard() {
                 </div>
 
                 {/* Timeframe Switcher */}
-                <div className="flex items-center gap-1.5 bg-[#262626] p-1 rounded-xl border border-[#323232]">
+                <div className="flex items-center gap-1 bg-[#262626] p-1 rounded-xl border border-[#323232] self-start sm:self-auto shrink-0">
                   {['7D', '30D', '90D'].map((range) => (
                     <button
                       key={range}
+                      type="button"
                       onClick={() => {
                         setTimeframe(range);
                         setHoveredPoint(null);
@@ -415,23 +481,22 @@ export default function AdminDashboard() {
 
               {/* Interactive SVG Smooth Area Chart */}
               <div
-                className="relative w-full h-64 select-none"
+                className="relative w-full h-52 sm:h-64 select-none"
                 onMouseLeave={() => setHoveredPoint(null)}
               >
-                {/* Floating Tooltip */}
                 {hoveredPoint && (
                   <div
                     style={{
-                      left: `${(hoveredPoint.x / 620) * 100}%`,
+                      left: `${tooltipLeftPercent}%`,
                       top: `${Math.max((hoveredPoint.y / 235) * 100 - 22, 0)}%`,
                     }}
-                    className="pointer-events-none absolute -translate-x-1/2 z-20 bg-[#141414] border border-[#383838] rounded-xl px-3 py-2 shadow-xl whitespace-nowrap"
+                    className="pointer-events-none absolute -translate-x-1/2 z-20 bg-[#141414] border border-[#383838] rounded-xl px-2.5 sm:px-3 py-1.5 sm:py-2 shadow-xl whitespace-nowrap"
                   >
-                    <p className="text-[11px] font-semibold text-neutral-400">
+                    <p className="text-[10px] sm:text-[11px] font-semibold text-neutral-400">
                       {hoveredPoint.label} • {hoveredPoint.orderCount}{' '}
                       {hoveredPoint.orderCount === 1 ? 'order' : 'orders'}
                     </p>
-                    <p className="text-sm font-extrabold text-[#FF7315]">
+                    <p className="text-xs sm:text-sm font-extrabold text-[#FF7315]">
                       Rs. {hoveredPoint.value.toLocaleString()}
                     </p>
                   </div>
@@ -448,7 +513,6 @@ export default function AdminDashboard() {
                     </linearGradient>
                   </defs>
 
-                  {/* Horizontal Grid Lines & Right-Aligned Y-Axis Labels */}
                   {chartData.yTicks.map((row, idx) => (
                     <g key={idx}>
                       <text
@@ -473,7 +537,6 @@ export default function AdminDashboard() {
                     </g>
                   ))}
 
-                  {/* Vertical Hover Crosshair */}
                   {hoveredPoint && (
                     <line
                       x1={hoveredPoint.x}
@@ -487,10 +550,8 @@ export default function AdminDashboard() {
                     />
                   )}
 
-                  {/* Area Fill */}
                   <path d={chartData.areaPath} fill="url(#salesGradient)" />
 
-                  {/* Orange Smooth Line */}
                   <path
                     d={chartData.linePath}
                     fill="none"
@@ -499,7 +560,6 @@ export default function AdminDashboard() {
                     strokeLinecap="round"
                   />
 
-                  {/* Data Point Dots + Invisible Wide Hover Hitboxes */}
                   {chartData.points.map((pt, idx) => {
                     const isHovered = hoveredPoint?.label === pt.label;
                     const isLast = idx === chartData.points.length - 1;
@@ -508,6 +568,7 @@ export default function AdminDashboard() {
                         key={idx}
                         className="cursor-pointer"
                         onMouseEnter={() => setHoveredPoint(pt)}
+                        onClick={() => setHoveredPoint(pt)}
                       >
                         <rect
                           x={pt.x - 35}
@@ -539,7 +600,6 @@ export default function AdminDashboard() {
                     );
                   })}
 
-                  {/* X-Axis Labels */}
                   {chartData.points.map((pt, idx) => {
                     const isHovered = hoveredPoint?.label === pt.label;
                     return (
@@ -562,32 +622,32 @@ export default function AdminDashboard() {
             </div>
 
             {/* Top Products Card */}
-            <div className="lg:col-span-4 bg-[#1E1E1E] border border-[#2A2A2A] rounded-2xl p-6 flex flex-col justify-between">
+            <div className="lg:col-span-4 bg-[#1E1E1E] border border-[#2A2A2A] rounded-2xl p-4 sm:p-6 flex flex-col justify-between min-w-0">
               <div>
-                <h2 className="text-lg font-bold text-white tracking-tight mb-6">
+                <h2 className="text-base sm:text-lg font-bold text-white tracking-tight mb-5 sm:mb-6">
                   Top Products
                 </h2>
 
                 {topProductsData.list.length === 0 ? (
-                  <p className="text-sm text-neutral-400 py-8 text-center">
+                  <p className="text-xs sm:text-sm text-neutral-400 py-8 text-center">
                     No completed orders yet to rank top products.
                   </p>
                 ) : (
-                  <div className="space-y-6">
+                  <div className="space-y-5 sm:space-y-6">
                     {topProductsData.list.map((product) => (
-                      <div key={product.name} className="flex items-center gap-3.5">
+                      <div key={product.name} className="flex items-center gap-3 sm:gap-3.5 min-w-0">
                         <img
                           src={product.image}
                           alt={product.name}
-                          className="w-12 h-12 rounded-xl object-cover bg-[#2A2A2A] shrink-0"
+                          className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl object-cover bg-[#2A2A2A] shrink-0"
                         />
 
                         <div className="flex-1 min-w-0">
-                          <div className="flex items-center justify-between mb-2">
-                            <span className="text-sm font-semibold text-neutral-200 truncate">
+                          <div className="flex items-center justify-between mb-1.5 sm:mb-2 gap-2">
+                            <span className="text-xs sm:text-sm font-semibold text-neutral-200 truncate">
                               {product.name}
                             </span>
-                            <span className="text-sm font-bold text-white ml-2">
+                            <span className="text-xs sm:text-sm font-bold text-white shrink-0">
                               {product.percentage}%
                             </span>
                           </div>
@@ -605,9 +665,9 @@ export default function AdminDashboard() {
                 )}
               </div>
 
-              <div className="pt-6 mt-6 border-t border-[#2A2A2A] flex items-center justify-between text-xs text-neutral-400">
+              <div className="pt-5 sm:pt-6 mt-5 sm:mt-6 border-t border-[#2A2A2A] flex items-center justify-between gap-2 text-xs text-neutral-400">
                 <span>Live order analytics</span>
-                <span className="text-[#FF7315] font-semibold">
+                <span className="text-[#FF7315] font-semibold shrink-0">
                   {topProductsData.topShare}% of total packs
                 </span>
               </div>
