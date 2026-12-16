@@ -16,17 +16,20 @@ const isAdmin = require('../middleware/checkAdmin');
 const app = express();
 const port = process.env.PORT || 3000;
 
+const normalizeOrigin = (url = '') => url.trim().replace(/\/+$/, '');
 const allowedOrigins = [
   'http://localhost:5173',
   process.env.FRONTEND_URL,
-].filter(Boolean);
+]
+  .filter(Boolean)
+  .map(normalizeOrigin);
 
 const corsOptions = {
   origin: (origin, callback) => {
-    if (!origin || allowedOrigins.includes(origin)) {
+    if (!origin || allowedOrigins.includes(normalizeOrigin(origin))) {
       return callback(null, true);
     }
-    return callback(new Error('Not allowed by CORS'));
+    return callback(new Error(`Not allowed by CORS: ${origin}`));
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
