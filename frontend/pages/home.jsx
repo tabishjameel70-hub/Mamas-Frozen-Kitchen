@@ -248,8 +248,8 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FFF3E6] text-[#3B1E0E] font-sans selection:bg-[#FF7315] selection:text-white pb-20">
-      <div className="max-w-[1240px] mx-auto px-4 sm:px-6 pt-6">
+    <div className="min-h-screen w-full overflow-x-hidden bg-[#FFF3E6] text-[#3B1E0E] font-sans selection:bg-[#FF7315] selection:text-white pb-16 sm:pb-20">
+      <div className="max-w-[1240px] mx-auto px-3.5 sm:px-6 lg:px-8 pt-4 sm:pt-6">
         <AnimatePresence mode="wait">
           {/* ================= VIEW 1: CATEGORY PORTAL BOUNCERS ================= */}
           {!selectedCategory ? (
@@ -261,13 +261,13 @@ export default function Home() {
               transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
             >
               {/* Top Heading Row */}
-              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-7 px-1">
+              <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6 sm:mb-8 px-0.5 sm:px-1">
                 <div>
-                  <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#FF7315] mb-1">
-                    <Sparkles className="w-3.5 h-3.5" />
+                  <span className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-[#FF7315] mb-1.5">
+                    <Sparkles className="w-3.5 h-3.5 shrink-0" />
                     Everything Is Homemade &amp; Ready to Fry
                   </span>
-                  <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-[#3B1E0E]">
+                  <h1 className="text-2xl xs:text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight text-[#3B1E0E] leading-[1.12]">
                     What are you craving{' '}
                     <span className="text-[#FF7315] italic">today?</span>
                   </h1>
@@ -275,15 +275,15 @@ export default function Home() {
 
                 <button
                   onClick={() => handleOpenCategory('All')}
-                  className="self-start sm:self-auto inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white hover:bg-[#FF7315] text-[#3B1E0E] hover:text-white text-sm font-extrabold border border-[#F2D7C0] shadow-xs transition-all cursor-pointer"
+                  className="self-start md:self-auto inline-flex items-center gap-2 min-h-[44px] px-4 sm:px-5 py-2.5 rounded-full bg-white hover:bg-[#FF7315] text-[#3B1E0E] hover:text-white text-xs sm:text-sm font-extrabold border border-[#F2D7C0] shadow-xs transition-all cursor-pointer shrink-0"
                 >
-                  <Layers className="w-4 h-4" />
+                  <Layers className="w-4 h-4 shrink-0" />
                   <span>Browse Full Menu ({products.length})</span>
                 </button>
               </div>
 
               {/* Vertical Interactive Category Bouncer Cards */}
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
                 {enrichedPortals.map((portal, idx) => {
                   const isPngCutout =
                     typeof portal.image === 'string' &&
@@ -303,7 +303,7 @@ export default function Home() {
                       whileHover="hovered"
                       whileTap={{ scale: 0.985 }}
                       onClick={() => handleOpenCategory(portal.name)}
-                      className={`relative h-[470px] sm:h-[510px] rounded-[34px] ${portal.bg} overflow-hidden p-7 flex flex-col justify-between cursor-pointer shadow-[0_18px_42px_rgba(59,30,14,0.14)] group select-none`}
+                      className={`relative h-[380px] sm:h-[450px] lg:h-[510px] rounded-[26px] sm:rounded-[34px] ${portal.bg} overflow-hidden p-5 sm:p-7 flex flex-col justify-between cursor-pointer shadow-[0_18px_42px_rgba(59,30,14,0.14)] group select-none`}
                     >
                       {/* Subtle Dot-Matrix Texture Overlay */}
                       <div
@@ -321,11 +321,11 @@ export default function Home() {
                       />
 
                       {/* Top Bar: Category Title & Live Item Count Pill */}
-                      <div className="relative z-20 flex items-center justify-between">
-                        <span className="text-white font-black text-xl tracking-tight">
+                      <div className="relative z-20 flex items-center justify-between gap-2">
+                        <span className="text-white font-black text-lg sm:text-xl tracking-tight">
                           {portal.name}
                         </span>
-                        <span className="px-3.5 py-1 rounded-full bg-white/20 backdrop-blur-md text-white text-xs font-extrabold border border-white/25">
+                        <span className="px-3 py-1 rounded-full bg-white/20 backdrop-blur-md text-white text-[11px] sm:text-xs font-extrabold border border-white/25 whitespace-nowrap">
                           {portal.count > 0
                             ? `${portal.count} ${portal.count === 1 ? 'Item' : 'Items'}`
                             : 'Coming Soon'}
@@ -343,14 +343,14 @@ export default function Home() {
                             WebkitTextStroke: '1.5px rgba(255, 255, 255, 0.28)',
                             color: 'transparent',
                           }}
-                          className="text-[84px] sm:text-[98px] font-black italic tracking-tighter whitespace-nowrap leading-none"
+                          className="text-[54px] sm:text-[78px] lg:text-[98px] font-black italic tracking-tighter whitespace-nowrap leading-none"
                         >
                           {portal.watermark}
                         </motion.span>
                       </div>
 
                       {/* Center Dedicated Category Hero */}
-                      <div className="relative z-10 flex-1 flex items-center justify-center my-2">
+                      <div className="relative z-10 flex-1 flex items-center justify-center my-1 sm:my-2">
                         <motion.div
                           animate={{ y: [0, -11, 0] }}
                           transition={{
@@ -366,7 +366,7 @@ export default function Home() {
                               y: -14,
                             },
                           }}
-                          className="relative w-60 h-60 sm:w-64 sm:h-64 flex items-center justify-center"
+                          className="relative w-40 h-40 sm:w-56 sm:h-56 lg:w-64 lg:h-64 flex items-center justify-center"
                         >
                           {isPngCutout ? (
                             <img
@@ -375,7 +375,7 @@ export default function Home() {
                               className="w-full h-full object-contain drop-shadow-[0_26px_28px_rgba(0,0,0,0.45)] pointer-events-none select-none"
                             />
                           ) : (
-                            <div className="w-56 h-56 sm:w-60 sm:h-60 rounded-full overflow-hidden shadow-[0_24px_45px_rgba(0,0,0,0.4)] ring-4 ring-white/25">
+                            <div className="w-36 h-36 sm:w-52 sm:h-52 lg:w-60 lg:h-60 rounded-full overflow-hidden shadow-[0_24px_45px_rgba(0,0,0,0.4)] ring-4 ring-white/25">
                               <img
                                 src={portal.image}
                                 alt={portal.name}
@@ -387,8 +387,8 @@ export default function Home() {
                       </div>
 
                       {/* Bottom Tagline + Action Pill Button */}
-                      <div className="relative z-20 flex items-end justify-between gap-3 pt-2">
-                        <p className="text-white/95 font-bold text-sm sm:text-[15px] leading-snug max-w-[175px]">
+                      <div className="relative z-20 flex flex-col xs:flex-row xs:items-end justify-between gap-2.5 sm:gap-3 pt-1 sm:pt-2">
+                        <p className="text-white/95 font-bold text-xs sm:text-sm lg:text-[15px] leading-snug max-w-full xs:max-w-[165px] sm:max-w-[185px]">
                           {portal.tagline}
                         </p>
 
@@ -396,7 +396,7 @@ export default function Home() {
                           variants={{
                             hovered: { scale: 1.06, x: 3 },
                           }}
-                          className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#FFF8F1] text-[#3B1E0E] font-extrabold italic text-xs sm:text-sm shadow-lg shrink-0 group-hover:bg-white transition-colors"
+                          className="self-start xs:self-auto inline-flex items-center gap-1.5 px-4 sm:px-5 py-2 sm:py-2.5 rounded-full bg-[#FFF8F1] text-[#3B1E0E] font-extrabold italic text-xs sm:text-sm shadow-lg shrink-0 group-hover:bg-white transition-colors"
                         >
                           <span>{portal.cta}</span>
                           <ArrowRight className="w-4 h-4 text-[#FF7315] stroke-[2.6] group-hover:translate-x-1 transition-transform" />
@@ -417,23 +417,23 @@ export default function Home() {
               transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
             >
               {/* Top Back & Quick Category Switcher Bar */}
-              <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 mb-5 sm:mb-6">
                 <button
                   onClick={() => setSelectedCategory(null)}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white hover:bg-[#3B1E0E] text-[#3B1E0E] hover:text-white font-extrabold text-sm border border-[#F2D7C0] shadow-xs transition-all cursor-pointer"
+                  className="self-start inline-flex items-center gap-2 min-h-[42px] px-4 sm:px-5 py-2 rounded-full bg-white hover:bg-[#3B1E0E] text-[#3B1E0E] hover:text-white font-extrabold text-xs sm:text-sm border border-[#F2D7C0] shadow-xs transition-all cursor-pointer shrink-0"
                 >
                   <ArrowLeft className="w-4 h-4 stroke-[2.5]" />
                   <span>All Categories</span>
                 </button>
 
-                <div className="flex flex-wrap items-center gap-2 bg-white/75 backdrop-blur-md p-1.5 rounded-3xl border border-[#F2D7C0]">
+                <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto sm:flex-wrap no-scrollbar bg-white/80 backdrop-blur-md p-1.5 rounded-2xl sm:rounded-3xl border border-[#F2D7C0]">
                   {['All', ...CATEGORY_PORTALS.map((c) => c.name)].map((cat) => {
                     const active = selectedCategory === cat;
                     return (
                       <button
                         key={cat}
                         onClick={() => setSelectedCategory(cat)}
-                        className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold transition-all cursor-pointer ${
+                        className={`px-3 sm:px-3.5 py-1.5 rounded-full text-xs font-extrabold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
                           active
                             ? 'bg-[#FF7315] text-white shadow-sm'
                             : 'text-[#3B1E0E] hover:bg-[#FFF3E6]'
@@ -447,11 +447,11 @@ export default function Home() {
               </div>
 
               {/* Category Heading */}
-              <div className="mb-6 px-1">
-                <h2 className="text-3xl sm:text-4xl font-black text-[#3B1E0E] tracking-tight">
+              <div className="mb-5 sm:mb-6 px-0.5 sm:px-1">
+                <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-[#3B1E0E] tracking-tight">
                   {selectedCategory === 'All' ? 'All Homemade Frozen Snacks' : selectedCategory}
                 </h2>
-                <p className="text-sm font-semibold text-[#7A543B] mt-1">
+                <p className="text-xs sm:text-sm font-semibold text-[#7A543B] mt-1">
                   Showing {activeCategoryProducts.length}{' '}
                   {activeCategoryProducts.length === 1 ? 'item' : 'items'} — click any card for
                   pack details
@@ -460,27 +460,27 @@ export default function Home() {
 
               {/* Products Grid */}
               {loading ? (
-                <p className="text-center py-16 font-bold text-[#5C3D28]">
+                <p className="text-center py-14 sm:py-16 text-sm sm:text-base font-bold text-[#5C3D28]">
                   Loading products...
                 </p>
               ) : activeCategoryProducts.length === 0 ? (
-                <div className="bg-white rounded-[32px] p-12 text-center border border-[#F5E4D6] shadow-sm">
-                  <p className="text-lg font-extrabold text-[#3B1E0E]">
+                <div className="bg-white rounded-[24px] sm:rounded-[32px] p-7 sm:p-12 text-center border border-[#F5E4D6] shadow-sm">
+                  <p className="text-base sm:text-lg font-extrabold text-[#3B1E0E]">
                     No products added in {selectedCategory} yet.
                   </p>
-                  <p className="text-sm text-[#7A543B] mt-1">
+                  <p className="text-xs sm:text-sm text-[#7A543B] mt-1">
                     Add products under &ldquo;{selectedCategory}&rdquo; in your Admin Dashboard to
                     see them here.
                   </p>
                   <button
                     onClick={() => setSelectedCategory(null)}
-                    className="mt-5 px-6 py-2.5 rounded-full bg-[#FF7315] text-white text-sm font-bold cursor-pointer"
+                    className="mt-5 min-h-[42px] px-6 py-2.5 rounded-full bg-[#FF7315] text-white text-xs sm:text-sm font-bold cursor-pointer"
                   >
                     Back to Categories
                   </button>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                <div className="grid grid-cols-1 xs:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5">
                   {activeCategoryProducts.map((product, index) => {
                     const isLiked = !!wishlist[product._id];
                     const isAdded = addedId === product._id;
@@ -492,9 +492,9 @@ export default function Home() {
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: index * 0.05 }}
                         onClick={() => navigate(`/product/${product._id}`)}
-                        className="bg-white rounded-[24px] p-3.5 shadow-[0_10px_28px_rgba(120,60,20,0.06)] hover:shadow-[0_16px_36px_rgba(120,60,20,0.13)] border border-[#F5E4D6] transition-all duration-300 flex flex-col justify-between group cursor-pointer"
+                        className="bg-white rounded-[20px] sm:rounded-[24px] p-2.5 sm:p-3.5 shadow-[0_10px_28px_rgba(120,60,20,0.06)] hover:shadow-[0_16px_36px_rgba(120,60,20,0.13)] border border-[#F5E4D6] transition-all duration-300 flex flex-col justify-between group cursor-pointer"
                       >
-                        <div className="relative h-48 rounded-[18px] overflow-hidden bg-[#FBEAD8]">
+                        <div className="relative h-36 sm:h-48 rounded-[14px] sm:rounded-[18px] overflow-hidden bg-[#FBEAD8]">
                           <img
                             src={
                               product.productImages?.[0] ||
@@ -505,13 +505,13 @@ export default function Home() {
                           />
 
                           {product.packInfo?.piecesPerPack && (
-                            <span className="absolute bottom-2.5 left-2.5 px-2.5 py-1 rounded-full bg-white/90 backdrop-blur-sm text-[11px] font-extrabold text-[#3B1E0E]">
+                            <span className="absolute bottom-2 left-2 sm:bottom-2.5 sm:left-2.5 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full bg-white/90 backdrop-blur-sm text-[10px] sm:text-[11px] font-extrabold text-[#3B1E0E]">
                               {product.packInfo.piecesPerPack} pcs
                             </span>
                           )}
 
                           {product.packInfo?.weightGrams && !product.packInfo?.piecesPerPack && (
-                            <span className="absolute bottom-2.5 left-2.5 px-2.5 py-1 rounded-full bg-white/90 backdrop-blur-sm text-[11px] font-extrabold text-[#3B1E0E]">
+                            <span className="absolute bottom-2 left-2 sm:bottom-2.5 sm:left-2.5 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full bg-white/90 backdrop-blur-sm text-[10px] sm:text-[11px] font-extrabold text-[#3B1E0E]">
                               {product.packInfo.weightGrams}g
                             </span>
                           )}
@@ -519,7 +519,7 @@ export default function Home() {
                           <button
                             onClick={(e) => toggleWishlist(e, product._id)}
                             aria-label={`Favorite ${product.title}`}
-                            className="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white/90 backdrop-blur-sm flex items-center justify-center shadow-sm hover:scale-110 transition-transform cursor-pointer"
+                            className="absolute top-2 right-2 sm:top-2.5 sm:right-2.5 w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white/90 backdrop-blur-sm flex items-center justify-center shadow-sm hover:scale-110 transition-transform cursor-pointer"
                           >
                             <Heart
                               className={`w-4 h-4 transition-colors ${
@@ -531,12 +531,12 @@ export default function Home() {
                           </button>
                         </div>
 
-                        <div className="pt-3.5 px-1 pb-1 flex items-end justify-between gap-2">
-                          <div>
-                            <h3 className="font-extrabold text-[16px] text-[#3B1E0E] leading-snug group-hover:text-[#FF7315] transition-colors">
+                        <div className="pt-2.5 sm:pt-3.5 px-0.5 sm:px-1 pb-0.5 sm:pb-1 flex items-end justify-between gap-2">
+                          <div className="min-w-0">
+                            <h3 className="font-extrabold text-sm sm:text-[16px] text-[#3B1E0E] leading-snug truncate group-hover:text-[#FF7315] transition-colors">
                               {product.title}
                             </h3>
-                            <p className="mt-1.5 font-extrabold text-[15px] text-[#3B1E0E]">
+                            <p className="mt-1 font-extrabold text-xs sm:text-[15px] text-[#3B1E0E]">
                               Rs. {product.price}
                             </p>
                           </div>
@@ -544,16 +544,16 @@ export default function Home() {
                           <button
                             onClick={(e) => handleAddToCart(e, product._id)}
                             aria-label={`Add ${product.title} to cart`}
-                            className={`w-9 h-9 rounded-full flex items-center justify-center text-white shadow-md transition-all cursor-pointer shrink-0 ${
+                            className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-white shadow-md transition-all cursor-pointer shrink-0 ${
                               isAdded
                                 ? 'bg-[#22C55E] scale-110'
                                 : 'bg-[#FF7315] hover:bg-[#E86005] active:scale-95'
                             }`}
                           >
                             {isAdded ? (
-                              <Check className="w-5 h-5 stroke-[2.8]" />
+                              <Check className="w-4 h-4 sm:w-5 sm:h-5 stroke-[2.8]" />
                             ) : (
-                              <Plus className="w-5 h-5 stroke-[2.8]" />
+                              <Plus className="w-4 h-4 sm:w-5 sm:h-5 stroke-[2.8]" />
                             )}
                           </button>
                         </div>
