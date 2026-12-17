@@ -14,6 +14,7 @@ import {
   FileText,
   Copy,
   Check,
+  Receipt,
 } from 'lucide-react';
 
 const getSessionId = () => {
@@ -79,6 +80,7 @@ export default function Checkout() {
     streetAddress: '',
     nearestLandmark: '',
     paymentMethod: 'COD',
+    easypaisaTid: '',
     orderNotes: '',
   });
 
@@ -112,6 +114,7 @@ export default function Checkout() {
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
+    if (errorMsg) setErrorMsg('');
   };
 
   const handleCopyEasyPaisa = async () => {
@@ -134,6 +137,12 @@ export default function Checkout() {
       return;
     }
 
+    const trimmedTid = formData.easypaisaTid.trim();
+    if (formData.paymentMethod === 'EasyPaisa' && !trimmedTid) {
+      setErrorMsg('Please enter your EasyPaisa TID (Transaction ID) before placing the order.');
+      return;
+    }
+
     setSubmitting(true);
     try {
       const payload = {
@@ -152,6 +161,15 @@ export default function Checkout() {
           nearestLandmark: formData.nearestLandmark,
         },
         paymentMethod: formData.paymentMethod,
+        paymentDetails:
+          formData.paymentMethod === 'EasyPaisa'
+            ? {
+                tid: trimmedTid,
+                accountNumber: EASYPAISA_DETAILS.accountNumber,
+                accountTitle: EASYPAISA_DETAILS.accountTitle,
+                receiptStatus: 'Pending Verification',
+              }
+            : null,
         orderNotes: formData.orderNotes,
       };
 
@@ -174,6 +192,9 @@ export default function Checkout() {
 
   /* ================= ORDER CONFIRMATION RECEIPT ================= */
   if (placedOrder) {
+    const submittedTid =
+      placedOrder.paymentDetails?.tid || formData.easypaisaTid.trim();
+
     return (
       <div className="min-h-screen bg-[#FFF3E6] text-[#3B1E0E] py-12 px-4 flex items-center justify-center">
         <div className="max-w-lg w-full bg-white rounded-[32px] p-8 sm:p-10 shadow-[0_18px_48px_rgba(120,60,20,0.1)] border border-[#F5E4D6] text-center">
@@ -203,6 +224,10 @@ export default function Checkout() {
             </div>
             {placedOrder.paymentMethod === 'EasyPaisa' && (
               <div className="pt-2 border-t border-dashed border-[#E8D2BF] space-y-1">
+                <div className="flex justify-between">
+                  <span className="text-[#7A543B] font-semibold">Submitted TID</span>
+                  <span className="font-black text-[#FF7315]">{submittedTid}</span>
+                </div>
                 <div className="flex justify-between">
                   <span className="text-[#7A543B] font-semibold">EasyPaisa Number</span>
                   <span className="font-black text-[#3B1E0E]">
@@ -346,7 +371,7 @@ export default function Checkout() {
                 </div>
               </div>
 
-              {/* 2. Delivery Address (Pakistan Format - No Zip Code) */}
+              {/* 2. Delivery Address */}
               <div className="bg-white rounded-[28px] p-6 sm:p-8 shadow-[0_10px_30px_rgba(120,60,20,0.05)] border border-[#F5E4D6]">
                 <div className="flex items-center gap-2.5 mb-5">
                   <div className="w-9 h-9 rounded-xl bg-[#FFF3E6] text-[#FF7315] flex items-center justify-center">
@@ -454,9 +479,14 @@ export default function Checkout() {
                       <button
                         type="button"
                         key={option.id}
-                        onClick={() =>
-                          setFormData((prev) => ({ ...prev, paymentMethod: option.id }))
-                        }
+                        onClick={() => {
+                          setFormData((prev) => ({
+                            ...prev,
+                            paymentMethod: option.id,
+                            easypaisaTid: option.id === 'EasyPaisa' ? prev.easypaisaTid : '',
+                          }));
+                          if (errorMsg) setErrorMsg('');
+                        }}
                         className={`p-4 rounded-2xl border text-left transition-all cursor-pointer flex items-start gap-3 ${
                           selected
                             ? 'bg-[#FFF5EA] border-[#FF7315] ring-2 ring-[#FF7315]/25'
@@ -486,7 +516,7 @@ export default function Checkout() {
                 </div>
 
                 {formData.paymentMethod === 'EasyPaisa' && (
-                  <div className="mt-4 p-4 rounded-2xl bg-[#FFF9F3] border border-[#FF7315]/40 space-y-2">
+                  <div className="mt-4 p-4 sm:p-5 rounded-2xl bg-[#FFF9F3] border border-[#FF7315]/40 space-y-4">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-extrabold uppercase tracking-wider text-[#FF7315]">
                         EasyPaisa Transfer Details
@@ -509,6 +539,7 @@ export default function Checkout() {
                         )}
                       </button>
                     </div>
+
                     <div className="text-sm text-[#3B1E0E] space-y-1">
                       <p>
                         <span className="font-semibold text-[#7A543B]">Account Number: </span>
@@ -519,6 +550,31 @@ export default function Checkout() {
                       <p>
                         <span className="font-semibold text-[#7A543B]">Account Name: </span>
                         <span className="font-black">{EASYPAISA_DETAILS.accountTitle}</span>
+                      </p>
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="easypaisaTid"
+                        className="block text-xs font-extrabold uppercase tracking-wider text-[#6E4932] mb-1.5"
+                      >
+                        EasyPaisa TID / Receipt ID *
+                      </label>
+                      <div className="relative">
+                        <Receipt className="w-4 h-4 text-[#8C6A54] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                        <input
+                          id="easypaisaTid"
+                          type="text"
+                          name="easypaisaTid"
+                          required={formData.paymentMethod === 'EasyPaisa'}
+                          value={formData.easypaisaTid}
+                          onChange={handleChange}
+                          placeholder="Enter Transaction ID (TID) from EasyPaisa receipt"
+                          className="w-full pl-10 pr-4 py-3 rounded-2xl bg-white border border-[#E8CBB2] text-sm font-bold text-[#3B1E0E] focus:outline-none focus:border-[#FF7315]"
+                        />
+                      </div>
+                      <p className="text-[11px] font-semibold text-[#7A543B] mt-1">
+                        Required before checkout. Admin will verify your TID receipt before proceeding.
                       </p>
                     </div>
                   </div>
