@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
-import samosaImg from '../assets/samosa.jpeg';
+import samosaImg from '../src/assets/samosa.jpeg';
 
 const MARQUEE_ITEMS = [
   'MAMA’S FROZEN KITCHEN',
