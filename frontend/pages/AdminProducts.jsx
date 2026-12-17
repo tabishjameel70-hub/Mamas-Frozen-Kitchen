@@ -6,10 +6,6 @@ import {
   LayoutDashboard,
   ShoppingBag,
   Package,
-  Boxes,
-  Users,
-  BarChart3,
-  Tag,
   Settings,
   LogOut,
   Search,
@@ -24,6 +20,7 @@ import {
   Star,
   Sparkles,
   AlertCircle,
+  Menu,
 } from 'lucide-react';
 import { uploadFilesToCloudinary } from '../utils/uploadToCloudinary';
 
@@ -64,6 +61,9 @@ export default function AdminProducts() {
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [productMedia, setProductMedia] = useState([]);
+
+  // Mobile sidebar state
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   // Drawer & submission states
   const [isDrawerMounted, setIsDrawerMounted] = useState(false);
@@ -120,6 +120,7 @@ export default function AdminProducts() {
 
   // Open drawer with smooth two-frame animation
   const openDrawer = () => {
+    setIsMobileMenuOpen(false);
     previews.forEach((url) => URL.revokeObjectURL(url));
     setIsSuccess(false);
     setErrorMsg('');
@@ -277,8 +278,8 @@ export default function AdminProducts() {
 
   return (
     <div className="min-h-screen bg-[#141414] text-white flex font-sans selection:bg-[#FF7315] selection:text-white overflow-x-hidden">
-      {/* Left Sidebar */}
-      <aside className="w-64 bg-[#181818] border-r border-[#262626] flex flex-col justify-between p-5 shrink-0">
+      {/* Desktop Left Sidebar */}
+      <aside className="hidden lg:flex w-64 bg-[#181818] border-r border-[#262626] flex-col justify-between p-5 shrink-0">
         <div>
           <div className="flex items-center gap-3 px-2 mb-8">
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#FFB03A] to-[#FF7315] flex items-center justify-center text-white shadow-md">
@@ -328,6 +329,76 @@ export default function AdminProducts() {
         </button>
       </aside>
 
+      {/* Mobile Sidebar Drawer */}
+      {isMobileMenuOpen && (
+        <div className="fixed inset-0 z-40 lg:hidden flex">
+          <div
+            onClick={() => setIsMobileMenuOpen(false)}
+            className="fixed inset-0 bg-black/70 backdrop-blur-sm"
+          />
+          <aside className="relative z-10 w-64 max-w-[82vw] bg-[#181818] border-r border-[#262626] h-full flex flex-col justify-between p-5 shadow-2xl">
+            <div>
+              <div className="flex items-center justify-between px-1 mb-8">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#FFB03A] to-[#FF7315] flex items-center justify-center text-white shadow-md">
+                    <ChefHat className="w-5 h-5 stroke-[2.2]" />
+                  </div>
+                  <div className="leading-tight">
+                    <span className="block font-extrabold text-base tracking-tight text-white italic">
+                      Mama&apos;s
+                    </span>
+                    <span className="block font-semibold text-[11px] text-neutral-400 -mt-0.5 italic">
+                      Frozen Kitchen
+                    </span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  aria-label="Close navigation"
+                  className="p-2 rounded-xl bg-[#222222] text-neutral-400 hover:text-white cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <nav className="space-y-1.5">
+                {SIDEBAR_ITEMS.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <NavLink
+                      key={item.to}
+                      to={item.to}
+                      end={item.end}
+                      onClick={() => setIsMobileMenuOpen(false)}
+                      className={({ isActive }) =>
+                        `w-full flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all ${
+                          isActive
+                            ? 'bg-[#FF7315] text-white shadow-[0_6px_20px_rgba(255,115,21,0.3)]'
+                            : 'text-neutral-400 hover:text-white hover:bg-[#222222]'
+                        }`
+                      }
+                    >
+                      <Icon className="w-4 h-4 stroke-[2.2]" />
+                      <span>{item.label}</span>
+                    </NavLink>
+                  );
+                })}
+              </nav>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="w-full flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold text-neutral-400 hover:text-rose-400 hover:bg-[#222222] transition-colors cursor-pointer mt-6"
+            >
+              <LogOut className="w-4 h-4 stroke-[2.2]" />
+              <span>Logout</span>
+            </button>
+          </aside>
+        </div>
+      )}
+
       {/* Main Column */}
       <div
         className={`flex-1 flex flex-col min-w-0 transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
@@ -335,37 +406,50 @@ export default function AdminProducts() {
         }`}
       >
         {/* Top Header */}
-        <header className="h-20 px-8 border-b border-[#242424] flex items-center justify-between gap-4 bg-[#161616]">
-          <div className="relative w-full max-w-md">
-            <Search className="w-4 h-4 text-neutral-500 absolute left-4 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search anything..."
-              className="w-full bg-[#222222] text-sm text-white placeholder-neutral-500 pl-11 pr-4 py-2.5 rounded-xl border border-[#2E2E2E] focus:outline-none focus:border-[#FF7315] transition-colors"
-            />
+        <header className="min-h-16 sm:h-20 px-4 sm:px-6 lg:px-8 py-2.5 sm:py-0 border-b border-[#242424] flex items-center justify-between gap-2.5 sm:gap-4 bg-[#161616]">
+          <div className="flex items-center gap-2.5 flex-1 min-w-0">
+            <button
+              type="button"
+              onClick={() => setIsMobileMenuOpen(true)}
+              aria-label="Open navigation"
+              className="lg:hidden p-2.5 rounded-xl bg-[#222222] text-neutral-300 hover:text-white border border-[#2E2E2E] shrink-0 cursor-pointer"
+            >
+              <Menu className="w-4 h-4" />
+            </button>
+
+            <div className="relative w-full max-w-md">
+              <Search className="w-4 h-4 text-neutral-500 absolute left-3.5 sm:left-4 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search products..."
+                className="w-full bg-[#222222] text-xs sm:text-sm text-white placeholder-neutral-500 pl-10 sm:pl-11 pr-3 sm:pr-4 py-2 sm:py-2.5 rounded-xl border border-[#2E2E2E] focus:outline-none focus:border-[#FF7315] transition-colors"
+              />
+            </div>
           </div>
 
           <button
             type="button"
-            className="flex items-center gap-3 hover:bg-[#222222] px-3 py-1.5 rounded-xl transition-colors cursor-pointer"
+            className="flex items-center gap-2 sm:gap-3 hover:bg-[#222222] px-2 sm:px-3 py-1.5 rounded-xl transition-colors cursor-pointer shrink-0"
           >
             <img
               src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80"
               alt="Admin"
-              className="w-9 h-9 rounded-full object-cover border border-[#383838]"
+              className="w-8 h-8 sm:w-9 sm:h-9 rounded-full object-cover border border-[#383838]"
             />
-            <span className="text-sm font-semibold text-neutral-200">Admin</span>
-            <ChevronDown className="w-4 h-4 text-neutral-400" />
+            <span className="hidden sm:inline text-sm font-semibold text-neutral-200">
+              Admin
+            </span>
+            <ChevronDown className="hidden sm:block w-4 h-4 text-neutral-400" />
           </button>
         </header>
 
         {/* Page Content */}
-        <main className="p-8 space-y-6 flex-1 overflow-y-auto">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <main className="p-4 sm:p-6 lg:p-8 space-y-5 sm:space-y-6 flex-1 overflow-y-auto">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4">
             <div>
-              <h1 className="text-xl font-bold text-white tracking-tight">
+              <h1 className="text-lg sm:text-xl font-bold text-white tracking-tight">
                 Products
               </h1>
               <p className="text-xs text-neutral-400 mt-0.5">
@@ -376,7 +460,7 @@ export default function AdminProducts() {
             <button
               type="button"
               onClick={openDrawer}
-              className="group relative inline-flex items-center justify-center gap-2 bg-gradient-to-r from-[#FF8424] to-[#FF6A08] hover:from-[#FF7315] hover:to-[#E55B00] text-white font-bold text-sm px-5 py-2.5 rounded-xl shadow-[0_8px_25px_rgba(255,115,21,0.35)] hover:shadow-[0_12px_30px_rgba(255,115,21,0.5)] transition-all duration-300 active:scale-95 cursor-pointer"
+              className="group relative w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-gradient-to-r from-[#FF8424] to-[#FF6A08] hover:from-[#FF7315] hover:to-[#E55B00] text-white font-bold text-sm px-5 py-2.5 rounded-xl shadow-[0_8px_25px_rgba(255,115,21,0.35)] hover:shadow-[0_12px_30px_rgba(255,115,21,0.5)] transition-all duration-300 active:scale-95 cursor-pointer"
             >
               <Plus className="w-4 h-4 stroke-[2.6] group-hover:rotate-90 transition-transform duration-300" />
               <span>Add Product</span>
@@ -384,13 +468,13 @@ export default function AdminProducts() {
           </div>
 
           {/* Category Filter Strip */}
-          <div className="flex items-center gap-2 overflow-x-auto pb-1">
+          <div className="flex items-center gap-2 overflow-x-auto pb-1.5 -mx-4 px-4 sm:mx-0 sm:px-0">
             {['All', ...CATEGORIES].map((cat) => (
               <button
                 key={cat}
                 type="button"
                 onClick={() => setSelectedCategory(cat)}
-                className={`px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap border transition-colors cursor-pointer ${
+                className={`px-3.5 sm:px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 border transition-colors cursor-pointer ${
                   selectedCategory === cat
                     ? 'bg-[#FF7315] text-white border-[#FF7315]'
                     : 'bg-[#1E1E1E] text-neutral-400 border-[#2A2A2A] hover:text-white hover:border-[#3A3A3A]'
@@ -403,7 +487,7 @@ export default function AdminProducts() {
 
           {/* Product Cards Grid */}
           {isLoadingProducts ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5">
               {[1, 2, 3].map((n) => (
                 <div
                   key={n}
@@ -412,7 +496,7 @@ export default function AdminProducts() {
               ))}
             </div>
           ) : filteredProducts.length === 0 ? (
-            <div className="bg-[#1E1E1E] border border-[#2A2A2A] rounded-2xl py-16 text-center">
+            <div className="bg-[#1E1E1E] border border-[#2A2A2A] rounded-2xl py-14 sm:py-16 px-4 text-center">
               <div className="w-12 h-12 rounded-2xl bg-[#262626] flex items-center justify-center mx-auto mb-3 text-neutral-400">
                 <Package className="w-6 h-6" />
               </div>
@@ -424,7 +508,7 @@ export default function AdminProducts() {
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5">
               {filteredProducts.map((product) => {
                 const firstImg = product.productImages?.[0] || product.images?.[0];
                 const imgSrc = typeof firstImg === 'string' ? firstImg : firstImg?.url;
@@ -434,11 +518,11 @@ export default function AdminProducts() {
                     key={product._id}
                     className="bg-[#1E1E1E] border border-[#2A2A2A] hover:border-[#3A3A3A] rounded-2xl p-4 flex flex-col justify-between gap-4 transition-colors"
                   >
-                    <div className="flex items-start gap-3.5">
+                    <div className="flex items-start gap-3 sm:gap-3.5">
                       <img
                         src={imgSrc}
                         alt={product.title || product.name}
-                        className="w-16 h-16 rounded-xl object-cover bg-[#262626] shrink-0 border border-[#323232]"
+                        className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl object-cover bg-[#262626] shrink-0 border border-[#323232]"
                       />
 
                       <div className="flex-1 min-w-0">
@@ -465,9 +549,9 @@ export default function AdminProducts() {
                       </div>
                     </div>
 
-                    <div className="pt-3 border-t border-[#2A2A2A] flex items-center justify-between">
+                    <div className="pt-3 border-t border-[#2A2A2A] flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <span className="text-base font-extrabold text-white">
+                        <span className="text-sm sm:text-base font-extrabold text-white">
                           Rs. {product.price}
                         </span>
                         <span className="block text-[11px] text-neutral-400">
@@ -475,19 +559,19 @@ export default function AdminProducts() {
                         </span>
                       </div>
 
-                      <div className="flex items-center gap-2">
-                        <span className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#262626] text-neutral-300">
+                      <div className="flex items-center gap-1.5 sm:gap-2">
+                        <span className="px-2 py-1 rounded-lg text-[10px] sm:text-[11px] font-bold bg-[#262626] text-neutral-300">
                           {product.isAvailable ? 'Available' : 'Unavailable'}
                         </span>
 
-                  <button
-  type="button"
-  onClick={() => navigate(`/admin/products/edit/${product._id}`)}
-  aria-label="Edit product"
-  className="p-2 rounded-xl bg-[#262626] hover:bg-[#FF7315] text-neutral-300 hover:text-white transition-colors cursor-pointer"
->
-  <Edit3 className="w-4 h-4" />
-</button>
+                        <button
+                          type="button"
+                          onClick={() => navigate(`/admin/products/edit/${product._id}`)}
+                          aria-label="Edit product"
+                          className="p-2 rounded-xl bg-[#262626] hover:bg-[#FF7315] text-neutral-300 hover:text-white transition-colors cursor-pointer"
+                        >
+                          <Edit3 className="w-4 h-4" />
+                        </button>
                         <button
                           type="button"
                           aria-label="Delete product"
@@ -518,23 +602,23 @@ export default function AdminProducts() {
 
           {/* Sliding Drawer Panel */}
           <div
-            className={`relative z-10 w-full max-w-xl bg-[#191919]/95 backdrop-blur-2xl border-l border-[#2E2E2E] h-full shadow-[-20px_0_60px_rgba(0,0,0,0.75)] flex flex-col transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+            className={`relative z-10 w-full sm:max-w-xl bg-[#191919]/95 backdrop-blur-2xl border-l border-[#2E2E2E] h-full shadow-[-20px_0_60px_rgba(0,0,0,0.75)] flex flex-col transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
               isDrawerVisible ? 'translate-x-0' : 'translate-x-full'
             }`}
           >
             <div className="absolute -top-24 -right-24 w-64 h-64 rounded-full bg-[#FF7315]/15 blur-3xl pointer-events-none" />
 
             {/* Drawer Header */}
-            <div className="px-7 py-5 border-b border-[#262626] flex items-center justify-between shrink-0 relative">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-[#FF7315]/15 border border-[#FF7315]/30 flex items-center justify-center text-[#FF7315]">
+            <div className="px-4 sm:px-7 py-4 sm:py-5 border-b border-[#262626] flex items-center justify-between gap-3 shrink-0 relative">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-[#FF7315]/15 border border-[#FF7315]/30 flex items-center justify-center text-[#FF7315] shrink-0">
                   <Sparkles className="w-4 h-4" />
                 </div>
-                <div>
-                  <h2 className="text-base font-extrabold text-white tracking-tight">
+                <div className="min-w-0">
+                  <h2 className="text-sm sm:text-base font-extrabold text-white tracking-tight truncate">
                     Create New Product
                   </h2>
-                  <p className="text-[11px] text-neutral-400">
+                  <p className="text-[11px] text-neutral-400 truncate">
                     Add a fresh item to Mama&apos;s Frozen Kitchen
                   </p>
                 </div>
@@ -543,7 +627,7 @@ export default function AdminProducts() {
               <button
                 type="button"
                 onClick={closeDrawer}
-                className="p-2 rounded-xl bg-[#242424] text-neutral-400 hover:text-white hover:bg-[#303030] hover:rotate-90 transition-all duration-300 cursor-pointer"
+                className="p-2 rounded-xl bg-[#242424] text-neutral-400 hover:text-white hover:bg-[#303030] hover:rotate-90 transition-all duration-300 cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -551,7 +635,7 @@ export default function AdminProducts() {
 
             {/* Success Confirmation Overlay */}
             {isSuccess ? (
-              <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
+              <div className="flex-1 flex flex-col items-center justify-center p-6 sm:p-8 text-center">
                 <div className="w-16 h-16 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center mb-4 shadow-[0_0_30px_rgba(16,185,129,0.25)] scale-110 transition-transform">
                   <Check className="w-8 h-8 stroke-[2.8]" />
                 </div>
@@ -566,10 +650,10 @@ export default function AdminProducts() {
               /* Lenis Smooth-Scrollable Form Body */
               <div
                 ref={scrollWrapperRef}
-                className="flex-1 overflow-y-auto px-7 py-6"
+                className="flex-1 overflow-y-auto px-4 sm:px-7 py-5 sm:py-6"
               >
                 <div ref={scrollContentRef}>
-                  <form id="create-product-form" onSubmit={handleSubmit} className="space-y-5">
+                  <form id="create-product-form" onSubmit={handleSubmit} className="space-y-4 sm:space-y-5">
                     {errorMsg && (
                       <div className="flex items-center gap-2.5 p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs font-semibold text-rose-400">
                         <AlertCircle className="w-4 h-4 shrink-0" />
@@ -588,7 +672,7 @@ export default function AdminProducts() {
                       <label className="block text-xs font-bold uppercase tracking-wider text-neutral-400 mb-2">
                         Product Images (Max 4)
                       </label>
-                      <label className="group flex flex-col items-center justify-center border-2 border-dashed border-[#323232] hover:border-[#FF7315] rounded-2xl p-6 bg-[#141414]/80 hover:bg-[#FF7315]/[0.04] cursor-pointer transition-all duration-300">
+                      <label className="group flex flex-col items-center justify-center border-2 border-dashed border-[#323232] hover:border-[#FF7315] rounded-2xl p-5 sm:p-6 bg-[#141414]/80 hover:bg-[#FF7315]/[0.04] cursor-pointer transition-all duration-300 text-center">
                         <div className="w-11 h-11 rounded-xl bg-[#222222] group-hover:bg-[#FF7315]/20 flex items-center justify-center mb-2 transition-colors">
                           <UploadCloud className="w-5 h-5 text-[#FF7315]" />
                         </div>
@@ -609,7 +693,7 @@ export default function AdminProducts() {
                       </label>
 
                       {previews.length > 0 && (
-                        <div className="grid grid-cols-4 gap-3 mt-3">
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 mt-3">
                           {previews.map((src, idx) => (
                             <div
                               key={idx}
@@ -623,7 +707,7 @@ export default function AdminProducts() {
                               <button
                                 type="button"
                                 onClick={() => removeImage(idx)}
-                                className="absolute top-1.5 right-1.5 w-6 h-6 rounded-lg bg-black/75 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 hover:bg-rose-600 transition-all cursor-pointer"
+                                className="absolute top-1.5 right-1.5 w-6 h-6 rounded-lg bg-black/75 text-white flex items-center justify-center opacity-100 sm:opacity-0 group-hover:opacity-100 hover:bg-rose-600 transition-all cursor-pointer"
                               >
                                 <X className="w-3.5 h-3.5" />
                               </button>
@@ -715,7 +799,7 @@ export default function AdminProducts() {
                       <label className="block text-xs font-bold text-neutral-300 mb-1.5">
                         Pack Info
                       </label>
-                      <div className="grid grid-cols-2 gap-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                         <div className="relative">
                           <input
                             type="number"
@@ -802,9 +886,9 @@ export default function AdminProducts() {
                             isAvailable: !prev.isAvailable,
                           }))
                         }
-                        className="flex items-center justify-between p-4 rounded-2xl bg-[#222222] border border-[#323232] hover:border-[#404040] cursor-pointer transition-colors"
+                        className="flex items-center justify-between gap-3 p-4 rounded-2xl bg-[#222222] border border-[#323232] hover:border-[#404040] cursor-pointer transition-colors"
                       >
-                        <div>
+                        <div className="min-w-0">
                           <span className="block text-sm font-bold text-white">
                             Available for Order
                           </span>
@@ -817,7 +901,7 @@ export default function AdminProducts() {
                           type="button"
                           role="switch"
                           aria-checked={formData.isAvailable}
-                          className={`w-12 h-7 rounded-full p-1 transition-colors duration-300 cursor-pointer ${
+                          className={`w-12 h-7 rounded-full p-1 transition-colors duration-300 shrink-0 cursor-pointer ${
                             formData.isAvailable ? 'bg-[#FF7315]' : 'bg-[#383838]'
                           }`}
                         >
@@ -836,7 +920,7 @@ export default function AdminProducts() {
 
             {/* Sticky Bottom Action Bar */}
             {!isSuccess && (
-              <div className="px-7 py-4 border-t border-[#262626] bg-[#161616] flex items-center justify-end gap-3 shrink-0">
+              <div className="px-4 sm:px-7 py-3.5 sm:py-4 border-t border-[#262626] bg-[#161616] flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5 sm:gap-3 shrink-0">
                 <button
                   type="button"
                   onClick={closeDrawer}
@@ -848,7 +932,7 @@ export default function AdminProducts() {
                   type="submit"
                   form="create-product-form"
                   disabled={isSubmitting}
-                  className="inline-flex items-center gap-2 bg-gradient-to-r from-[#FF8424] to-[#FF6A08] hover:from-[#FF7315] hover:to-[#E55B00] disabled:opacity-60 text-white font-bold text-sm px-6 py-2.5 rounded-xl shadow-[0_8px_20px_rgba(255,115,21,0.35)] transition-all active:scale-95 cursor-pointer"
+                  className="inline-flex items-center justify-center gap-2 bg-gradient-to-r from-[#FF8424] to-[#FF6A08] hover:from-[#FF7315] hover:to-[#E55B00] disabled:opacity-60 text-white font-bold text-sm px-6 py-2.5 rounded-xl shadow-[0_8px_20px_rgba(255,115,21,0.35)] transition-all active:scale-95 cursor-pointer"
                 >
                   {isSubmitting ? (
                     <>
