@@ -150,6 +150,57 @@ const CATEGORY_PORTALS = [
   },
 ];
 
+const CheckerMarquee = ({ text = "Mama's food kitchen" }) => {
+  const repeated = Array.from({ length: 12 }, (_, i) => i);
+
+  return (
+    <div className="w-full overflow-hidden border-b-4 border-[#3B1E0E] bg-[#FFF3E6] select-none mt-12">
+      {/* Orange & Cream Checkerboard Strip */}
+      <div
+        className="w-full h-7 sm:h-9"
+        style={{
+          backgroundImage: `
+            linear-gradient(45deg, #FF7315 25%, transparent 25%),
+            linear-gradient(-45deg, #FF7315 25%, transparent 25%),
+            linear-gradient(45deg, transparent 75%, #FF7315 75%),
+            linear-gradient(-45deg, transparent 75%, #FF7315 75%)
+          `,
+          backgroundSize: '28px 28px',
+          backgroundPosition: '0 0, 0 14px, 14px -14px, -14px 0px',
+          backgroundColor: '#FFF8F1',
+        }}
+      />
+
+      {/* Scrolling Ticker Line */}
+      <div className="w-full overflow-hidden py-2.5 sm:py-3 border-t border-[#F2D7C0]">
+        <motion.div
+          className="flex w-max whitespace-nowrap items-center"
+          animate={{ x: ['0%', '-50%'] }}
+          transition={{
+            repeat: Infinity,
+            ease: 'linear',
+            duration: 18,
+          }}
+        >
+          {[0, 1].map((dup) => (
+            <div key={dup} className="flex items-center shrink-0">
+              {repeated.map((idx) => (
+                <span
+                  key={`${dup}-${idx}`}
+                  className="inline-flex items-center text-xs sm:text-sm font-bold italic tracking-wide text-[#5C3D28]"
+                >
+                  <span className="px-4 sm:px-6">{text}</span>
+                  <span className="text-[#9E7B62] font-normal">|</span>
+                </span>
+              ))}
+            </div>
+          ))}
+        </motion.div>
+      </div>
+    </div>
+  );
+};
+
 export default function Home() {
   const navigate = useNavigate();
 
@@ -278,7 +329,7 @@ export default function Home() {
     <>
       <Preloader isReady={!loading && imagesLoaded} />
 
-      <div className="min-h-screen w-full overflow-x-hidden bg-[#FFF3E6] text-[#3B1E0E] font-sans selection:bg-[#FF7315] selection:text-white pb-16 sm:pb-20">
+      <div className="min-h-screen w-full overflow-x-hidden bg-[#FFF3E6] text-[#3B1E0E] font-sans selection:bg-[#FF7315] selection:text-white">
         <div className="max-w-[1240px] mx-auto px-3.5 sm:px-6 lg:px-8 pt-4 sm:pt-6">
           <AnimatePresence mode="wait">
             {/* ================= VIEW 1: CATEGORY PORTAL BOUNCERS ================= */}
@@ -596,6 +647,8 @@ export default function Home() {
             )}
           </AnimatePresence>
         </div>
+
+        <CheckerMarquee text="Mama's food kitchen" />
       </div>
     </>
   );
