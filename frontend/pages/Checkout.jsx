@@ -185,63 +185,40 @@ export default function Checkout() {
 
     setSubmitting(true);
     try {
-      const customerPayload = {
-        fullName: formData.fullName,
-        phone: formData.phone.replace(/[\s-]/g, ''),
-        whatsapp:
-          formData.whatsapp.replace(/[\s-]/g, '') ||
-          formData.phone.replace(/[\s-]/g, ''),
-        email: formData.email,
+      const payload = {
+        customer: {
+          fullName: formData.fullName,
+          phone: formData.phone.replace(/[\s-]/g, ''),
+          whatsapp:
+            formData.whatsapp.replace(/[\s-]/g, '') ||
+            formData.phone.replace(/[\s-]/g, ''),
+          email: formData.email,
+        },
+        shippingAddress: {
+          city: formData.city,
+          area: formData.area,
+          streetAddress: formData.streetAddress,
+          nearestLandmark: formData.nearestLandmark,
+        },
+        paymentMethod: formData.paymentMethod,
+        paymentDetails:
+          formData.paymentMethod === 'EasyPaisa'
+            ? {
+                accountNumber: EASYPAISA_DETAILS.accountNumber,
+                accountTitle: EASYPAISA_DETAILS.accountTitle,
+                receiptStatus: 'Pending Verification',
+                receiptImage: tidImagePreview,
+              }
+            : null,
+        orderNotes: formData.orderNotes,
       };
-
-      const shippingPayload = {
-        city: formData.city,
-        area: formData.area,
-        streetAddress: formData.streetAddress,
-        nearestLandmark: formData.nearestLandmark,
-      };
-
-      const paymentDetailsPayload =
-        formData.paymentMethod === 'EasyPaisa'
-          ? {
-              accountNumber: EASYPAISA_DETAILS.accountNumber,
-              accountTitle: EASYPAISA_DETAILS.accountTitle,
-              receiptStatus: 'Pending Verification',
-              receiptImage: tidImagePreview,
-            }
-          : null;
-
-      let requestBody;
-      let extraHeaders = {};
-
-      if (formData.paymentMethod === 'EasyPaisa' && tidImageFile) {
-        const fd = new FormData();
-        fd.append('customer', JSON.stringify(customerPayload));
-        fd.append('shippingAddress', JSON.stringify(shippingPayload));
-        fd.append('paymentMethod', formData.paymentMethod);
-        fd.append('paymentDetails', JSON.stringify(paymentDetailsPayload));
-        fd.append('orderNotes', formData.orderNotes);
-        fd.append('tidReceipt', tidImageFile);
-        fd.append('receiptImage', tidImagePreview);
-        requestBody = fd;
-        extraHeaders = { 'Content-Type': 'multipart/form-data' };
-      } else {
-        requestBody = {
-          customer: customerPayload,
-          shippingAddress: shippingPayload,
-          paymentMethod: formData.paymentMethod,
-          paymentDetails: paymentDetailsPayload,
-          orderNotes: formData.orderNotes,
-        };
-      }
 
       const { data } = await axios.post(
         `${import.meta.env.VITE_API_URL}/api/checkout`,
-        requestBody,
+        payload,
         {
           headers: {
             'session-id': getSessionId(),
-            ...extraHeaders,
           },
         }
       );

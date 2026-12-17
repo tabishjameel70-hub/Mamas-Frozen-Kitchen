@@ -45,8 +45,8 @@ const formatPKPhone = (phone = '') => {
 
 app.use(cors(corsOptions));
 app.use(cookieParser());
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
 // Ensure DB connection per request (safe for serverless & local)
 app.use(async (req, res, next) => {
@@ -333,7 +333,7 @@ app.post('/api/checkout', async (req, res) => {
             receiptStatus: paymentDetails?.receiptStatus || 'Pending Verification',
             receiptImage: paymentDetails?.receiptImage || '',
           }
-        : null;
+        : undefined;
 
     const newOrder = await CheckoutModel.create({
       orderNumber,
@@ -343,7 +343,7 @@ app.post('/api/checkout', async (req, res) => {
       items: orderItems,
       pricing: { subtotal, deliveryFee, totalAmount },
       paymentMethod: normalizedPaymentMethod,
-      paymentDetails: normalizedPaymentDetails,
+      ...(normalizedPaymentDetails ? { paymentDetails: normalizedPaymentDetails } : {}),
       orderNotes,
     });
 
@@ -409,6 +409,7 @@ app.post('/api/checkout', async (req, res) => {
     });
   }
 });
+
 app.get('/api/admin/orders', isAdmin, async (req, res) => {
   try {
     const orders = await CheckoutModel.find({}).sort({ createdAt: -1 });
@@ -421,10 +422,24 @@ app.get('/api/admin/orders', isAdmin, async (req, res) => {
 
 app.patch('/api/admin/orders/:id', isAdmin, async (req, res) => {
   try {
-    const { orderStatus, paymentStatus } = req.body;
+    const { orderStatus, paymentStatus, paymentDetails } = req.body;
     const updateFields = {};
     if (orderStatus) updateFields.orderStatus = orderStatus;
     if (paymentStatus) updateFields.paymentStatus = paymentStatus;
+    if (paymentDetails) {
+      if (paymentDetails.receiptStatus !== undefined) {
+        updateFields['paymentDetails.receiptStatus'] = paymentDetails.receiptStatus;
+      }
+      if (paymentDetails.accountNumber !== undefined) {
+        updateFields['paymentDetails.accountNumber'] = paymentDetails.accountNumber;
+      }
+      if (paymentDetails.accountTitle !== undefined) {
+        updateFields['paymentDetails.accountTitle'] = paymentDetails.accountTitle;
+      }
+      if (paymentDetails.receiptImage !== undefined) {
+        updateFields['paymentDetails.receiptImage'] = paymentDetails.receiptImage;
+      }
+    }
 
     const updatedOrder = await CheckoutModel.findByIdAndUpdate(
       req.params.id,
@@ -554,10 +569,9 @@ app.put('/api/change-password', isAdmin, async (req, res) => {
 });
 
 if (!process.env.VERCEL) {
-    const PORT = process.env.PORT || 3000;
-    app.listen(PORT, () => {
-        console.log(`Server running locally on http://localhost:${PORT}`);
-    });
+  app.listen(port, () => {
+    console.log(`Server running locally on http://localhost:${port}`);
+  });
 }
 
 module.exports = app;
