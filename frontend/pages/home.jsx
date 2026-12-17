@@ -11,6 +11,8 @@ import {
   Check,
   Sparkles,
   Layers,
+  ChefHat,
+  Flame,
 } from 'lucide-react';
 
 // Import your local assets from src/assets/
@@ -147,9 +149,12 @@ const CATEGORY_PORTALS = [
   },
 ];
 
+const INTRO_WORDS = ["Mama's", 'food', 'kitchen'];
+
 export default function Home() {
   const navigate = useNavigate();
 
+  const [showIntro, setShowIntro] = useState(true);
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState(null);
@@ -158,6 +163,13 @@ export default function Home() {
 
   useEffect(() => {
     getSessionId();
+  }, []);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setShowIntro(false);
+    }, 1850);
+    return () => clearTimeout(timer);
   }, []);
 
   useEffect(() => {
@@ -249,6 +261,127 @@ export default function Home() {
 
   return (
     <div className="min-h-screen w-full overflow-x-hidden bg-[#FFF3E6] text-[#3B1E0E] font-sans selection:bg-[#FF7315] selection:text-white pb-16 sm:pb-20">
+      {/* ================= ANIMATED BRAND INTRO SPLASH ================= */}
+      <AnimatePresence>
+        {showIntro && (
+          <motion.div
+            key="mamas-intro-splash"
+            initial={{ opacity: 1, clipPath: 'circle(150% at 50% 50%)' }}
+            animate={{ opacity: 1, clipPath: 'circle(150% at 50% 50%)' }}
+            exit={{
+              opacity: 0,
+              scale: 1.05,
+              clipPath: 'circle(0% at 50% 50%)',
+            }}
+            transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+            className="fixed inset-0 z-50 flex flex-col items-center justify-center px-5 bg-gradient-to-br from-[#231006] via-[#3B1E0E] to-[#1A0B04] text-white overflow-hidden select-none"
+          >
+            {/* Ambient Pulsing Glow Orbs */}
+            <motion.div
+              animate={{
+                scale: [1, 1.25, 1],
+                opacity: [0.35, 0.6, 0.35],
+              }}
+              transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}
+              className="pointer-events-none absolute w-72 h-72 sm:w-96 sm:h-96 rounded-full bg-[#FF7315]/30 blur-3xl"
+            />
+            <motion.div
+              animate={{
+                rotate: [0, 180, 360],
+                scale: [0.95, 1.08, 0.95],
+              }}
+              transition={{ duration: 6, repeat: Infinity, ease: 'linear' }}
+              className="pointer-events-none absolute w-60 h-60 sm:w-80 sm:h-80 rounded-full border border-dashed border-[#FFB03A]/25"
+            />
+
+            {/* Skip Button */}
+            <button
+              type="button"
+              onClick={() => setShowIntro(false)}
+              className="absolute top-5 right-5 sm:top-7 sm:right-7 z-20 px-4 py-1.5 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md text-xs font-bold text-[#FFE5CC] border border-white/15 transition-colors cursor-pointer"
+            >
+              Skip →
+            </button>
+
+            {/* Center Animated Logo Emblem */}
+            <div className="relative z-10 flex flex-col items-center text-center max-w-md">
+              <motion.div
+                initial={{ scale: 0.3, rotate: -25, opacity: 0 }}
+                animate={{ scale: 1, rotate: 0, opacity: 1 }}
+                transition={{
+                  type: 'spring',
+                  stiffness: 260,
+                  damping: 18,
+                  delay: 0.08,
+                }}
+                className="relative mb-6"
+              >
+                <motion.div
+                  animate={{ y: [0, -7, 0] }}
+                  transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
+                  className="w-20 h-20 sm:w-24 sm:h-24 rounded-[28px] bg-gradient-to-tr from-[#FF6500] via-[#FF8524] to-[#FFB84D] flex items-center justify-center text-white shadow-[0_20px_50px_rgba(255,115,21,0.55)] ring-4 ring-white/15"
+                >
+                  <ChefHat className="w-10 h-10 sm:w-12 sm:h-12 stroke-[2.2]" />
+                </motion.div>
+
+                <motion.span
+                  initial={{ scale: 0 }}
+                  animate={{ scale: 1 }}
+                  transition={{ delay: 0.35, type: 'spring', stiffness: 320 }}
+                  className="absolute -bottom-2 -right-2 w-8 h-8 rounded-2xl bg-[#FFF3E6] text-[#FF7315] flex items-center justify-center shadow-lg"
+                >
+                  <Flame className="w-4 h-4 fill-[#FF7315]" />
+                </motion.span>
+              </motion.div>
+
+              {/* Staggered Brand Name: "Mama's food kitchen" */}
+              <div className="flex flex-wrap items-baseline justify-center gap-x-2.5 sm:gap-x-3 overflow-hidden py-1">
+                {INTRO_WORDS.map((word, i) => (
+                  <motion.span
+                    key={word}
+                    initial={{ y: 42, opacity: 0, skewY: 6 }}
+                    animate={{ y: 0, opacity: 1, skewY: 0 }}
+                    transition={{
+                      delay: 0.22 + i * 0.12,
+                      duration: 0.55,
+                      ease: [0.22, 1, 0.36, 1],
+                    }}
+                    className={`font-black tracking-tight text-2xl sm:text-4xl ${
+                      i === 0
+                        ? 'text-[#FF8A2B] italic'
+                        : i === 1
+                        ? 'text-white'
+                        : 'text-[#FFE2C2]'
+                    }`}
+                  >
+                    {word}
+                  </motion.span>
+                ))}
+              </div>
+
+              <motion.p
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.62, duration: 0.45 }}
+                className="mt-2.5 text-xs sm:text-sm font-semibold tracking-wider uppercase text-[#E8C5A5]"
+              >
+                Homemade Frozen Snacks • Ready to Fry
+              </motion.p>
+
+              {/* Animated Progress Sweep Bar */}
+              <div className="mt-7 w-44 sm:w-56 h-1.5 rounded-full bg-white/10 overflow-hidden">
+                <motion.div
+                  initial={{ x: '-100%' }}
+                  animate={{ x: '0%' }}
+                  transition={{ duration: 1.55, ease: [0.22, 1, 0.36, 1] }}
+                  className="h-full w-full rounded-full bg-gradient-to-r from-[#FFB84D] via-[#FF7315] to-[#FF4D00]"
+                />
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       <div className="max-w-[1240px] mx-auto px-3.5 sm:px-6 lg:px-8 pt-4 sm:pt-6">
         <AnimatePresence mode="wait">
           {/* ================= VIEW 1: CATEGORY PORTAL BOUNCERS ================= */}
@@ -267,7 +400,7 @@ export default function Home() {
                     <Sparkles className="w-3.5 h-3.5 shrink-0" />
                     Everything Is Homemade &amp; Ready to Fry
                   </span>
-                  <h1 className="text-2xl xs:text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight text-[#3B1E0E] leading-[1.12]">
+                  <h1 className="text-2xl sm:text-4xl lg:text-5xl font-black tracking-tight text-[#3B1E0E] leading-[1.12]">
                     What are you craving{' '}
                     <span className="text-[#FF7315] italic">today?</span>
                   </h1>
@@ -387,8 +520,8 @@ export default function Home() {
                       </div>
 
                       {/* Bottom Tagline + Action Pill Button */}
-                      <div className="relative z-20 flex flex-col xs:flex-row xs:items-end justify-between gap-2.5 sm:gap-3 pt-1 sm:pt-2">
-                        <p className="text-white/95 font-bold text-xs sm:text-sm lg:text-[15px] leading-snug max-w-full xs:max-w-[165px] sm:max-w-[185px]">
+                      <div className="relative z-20 flex flex-col sm:flex-row sm:items-end justify-between gap-2.5 sm:gap-3 pt-1 sm:pt-2">
+                        <p className="text-white/95 font-bold text-xs sm:text-sm lg:text-[15px] leading-snug max-w-full sm:max-w-[185px]">
                           {portal.tagline}
                         </p>
 
@@ -396,7 +529,7 @@ export default function Home() {
                           variants={{
                             hovered: { scale: 1.06, x: 3 },
                           }}
-                          className="self-start xs:self-auto inline-flex items-center gap-1.5 px-4 sm:px-5 py-2 sm:py-2.5 rounded-full bg-[#FFF8F1] text-[#3B1E0E] font-extrabold italic text-xs sm:text-sm shadow-lg shrink-0 group-hover:bg-white transition-colors"
+                          className="self-start sm:self-auto inline-flex items-center gap-1.5 px-4 sm:px-5 py-2 sm:py-2.5 rounded-full bg-[#FFF8F1] text-[#3B1E0E] font-extrabold italic text-xs sm:text-sm shadow-lg shrink-0 group-hover:bg-white transition-colors"
                         >
                           <span>{portal.cta}</span>
                           <ArrowRight className="w-4 h-4 text-[#FF7315] stroke-[2.6] group-hover:translate-x-1 transition-transform" />
@@ -480,7 +613,7 @@ export default function Home() {
                   </button>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 xs:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5">
                   {activeCategoryProducts.map((product, index) => {
                     const isLiked = !!wishlist[product._id];
                     const isAdded = addedId === product._id;
