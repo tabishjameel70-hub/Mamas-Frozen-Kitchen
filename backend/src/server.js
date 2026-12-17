@@ -288,7 +288,21 @@ app.post('/api/checkout', async (req, res) => {
       return res.status(400).json({ success: false, message: 'Session ID missing' });
     }
 
-    const { customer, shippingAddress, paymentMethod, orderNotes } = req.body;
+    const { customer, shippingAddress, paymentMethod, paymentDetails, orderNotes } = req.body;
+
+    if (!customer || !shippingAddress) {
+      return res.status(400).json({
+        success: false,
+        message: 'Customer and shipping address details are required',
+      });
+    }
+
+    if (paymentMethod === 'EasyPaisa' && !paymentDetails?.receiptImage) {
+      return res.status(400).json({
+        success: false,
+        message: 'EasyPaisa TID receipt image is required',
+      });
+    }
 
     const cart = await Cart.findOne({ sessionId }).populate('items.productId');
     const validItems = cart ? cart.items.filter((i) => i.productId !== null) : [];
@@ -310,6 +324,17 @@ app.post('/api/checkout', async (req, res) => {
     const totalAmount = subtotal;
     const orderNumber = `MFK-${Math.floor(10000 + Math.random() * 90000)}`;
 
+    const normalizedPaymentMethod = paymentMethod || 'COD';
+    const normalizedPaymentDetails =
+      normalizedPaymentMethod === 'EasyPaisa'
+        ? {
+            accountNumber: paymentDetails?.accountNumber || '03150820612',
+            accountTitle: paymentDetails?.accountTitle || 'Shazma Shakir',
+            receiptStatus: paymentDetails?.receiptStatus || 'Pending Verification',
+            receiptImage: paymentDetails?.receiptImage || '',
+          }
+        : null;
+
     const newOrder = await CheckoutModel.create({
       orderNumber,
       sessionId,
@@ -317,7 +342,8 @@ app.post('/api/checkout', async (req, res) => {
       shippingAddress,
       items: orderItems,
       pricing: { subtotal, deliveryFee, totalAmount },
-      paymentMethod: paymentMethod || 'COD',
+      paymentMethod: normalizedPaymentMethod,
+      paymentDetails: normalizedPaymentDetails,
       orderNotes,
     });
 
@@ -383,7 +409,6 @@ app.post('/api/checkout', async (req, res) => {
     });
   }
 });
-
 app.get('/api/admin/orders', isAdmin, async (req, res) => {
   try {
     const orders = await CheckoutModel.find({}).sort({ createdAt: -1 });
