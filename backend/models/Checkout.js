@@ -109,6 +109,27 @@ const checkoutSchema = new mongoose.Schema(
       enum: ['Pending', 'Verified', 'Failed'],
       default: 'Pending',
     },
+    paymentDetails: {
+      accountNumber: {
+        type: String,
+        trim: true,
+        default: '',
+      },
+      accountTitle: {
+        type: String,
+        trim: true,
+        default: '',
+      },
+      receiptStatus: {
+        type: String,
+        enum: ['Pending Verification', 'Received', 'Wrong / Not Received'],
+        default: 'Pending Verification',
+      },
+      receiptImage: {
+        type: String,
+        default: '',
+      },
+    },
     orderNotes: {
       type: String,
       trim: true,
