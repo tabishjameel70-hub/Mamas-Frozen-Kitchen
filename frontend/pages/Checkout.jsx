@@ -9,10 +9,11 @@ import {
   Truck,
   Banknote,
   Smartphone,
-  Building2,
   CheckCircle2,
   ShoppingBag,
   FileText,
+  Copy,
+  Check,
 } from 'lucide-react';
 
 const getSessionId = () => {
@@ -51,19 +52,12 @@ const PAYMENT_OPTIONS = [
     subtitle: 'Transfer via EasyPaisa app or account',
     icon: Smartphone,
   },
-  {
-    id: 'JazzCash',
-    title: 'JazzCash',
-    subtitle: 'Instant mobile wallet transfer',
-    icon: Smartphone,
-  },
-  {
-    id: 'BankTransfer',
-    title: 'Online Bank Transfer (IBFT)',
-    subtitle: 'Meezan / HBL / Sadapay / NayaPay',
-    icon: Building2,
-  },
 ];
+
+const EASYPAISA_DETAILS = {
+  accountNumber: '03150820612',
+  accountTitle: 'Shazma Shakir',
+};
 
 export default function Checkout() {
   const navigate = useNavigate();
@@ -73,6 +67,7 @@ export default function Checkout() {
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [placedOrder, setPlacedOrder] = useState(null);
+  const [copiedNumber, setCopiedNumber] = useState(false);
 
   const [formData, setFormData] = useState({
     fullName: '',
@@ -117,6 +112,16 @@ export default function Checkout() {
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleCopyEasyPaisa = async () => {
+    try {
+      await navigator.clipboard.writeText(EASYPAISA_DETAILS.accountNumber);
+      setCopiedNumber(true);
+      setTimeout(() => setCopiedNumber(false), 1800);
+    } catch {
+      setCopiedNumber(false);
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -196,6 +201,22 @@ export default function Checkout() {
               <span className="text-[#7A543B] font-semibold">Payment Method</span>
               <span className="font-extrabold">{placedOrder.paymentMethod}</span>
             </div>
+            {placedOrder.paymentMethod === 'EasyPaisa' && (
+              <div className="pt-2 border-t border-dashed border-[#E8D2BF] space-y-1">
+                <div className="flex justify-between">
+                  <span className="text-[#7A543B] font-semibold">EasyPaisa Number</span>
+                  <span className="font-black text-[#3B1E0E]">
+                    {EASYPAISA_DETAILS.accountNumber}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[#7A543B] font-semibold">Account Name</span>
+                  <span className="font-extrabold text-[#3B1E0E]">
+                    {EASYPAISA_DETAILS.accountTitle}
+                  </span>
+                </div>
+              </div>
+            )}
             <div className="flex justify-between">
               <span className="text-[#7A543B] font-semibold">Delivery City &amp; Area</span>
               <span className="font-extrabold">
@@ -209,7 +230,7 @@ export default function Checkout() {
               </span>
             </div>
             <p className="text-[11px] font-semibold text-[#7A543B] pt-1">
-              * COD / rider delivery charges may vary according to your address.
+              COD / rider delivery charges may vary according to your address.
             </p>
           </div>
 
@@ -463,6 +484,45 @@ export default function Checkout() {
                     );
                   })}
                 </div>
+
+                {formData.paymentMethod === 'EasyPaisa' && (
+                  <div className="mt-4 p-4 rounded-2xl bg-[#FFF9F3] border border-[#FF7315]/40 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-extrabold uppercase tracking-wider text-[#FF7315]">
+                        EasyPaisa Transfer Details
+                      </span>
+                      <button
+                        type="button"
+                        onClick={handleCopyEasyPaisa}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-[#F2DFCE] text-xs font-bold text-[#3B1E0E] hover:border-[#FF7315] transition-colors cursor-pointer"
+                      >
+                        {copiedNumber ? (
+                          <>
+                            <Check className="w-3.5 h-3.5 text-green-600" />
+                            <span>Copied</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="w-3.5 h-3.5 text-[#FF7315]" />
+                            <span>Copy Number</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                    <div className="text-sm text-[#3B1E0E] space-y-1">
+                      <p>
+                        <span className="font-semibold text-[#7A543B]">Account Number: </span>
+                        <span className="font-black tracking-wide">
+                          {EASYPAISA_DETAILS.accountNumber}
+                        </span>
+                      </p>
+                      <p>
+                        <span className="font-semibold text-[#7A543B]">Account Name: </span>
+                        <span className="font-black">{EASYPAISA_DETAILS.accountTitle}</span>
+                      </p>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -503,7 +563,7 @@ export default function Checkout() {
                 })}
               </div>
 
-         {/* COD / Bykea & inDrive Delivery Notice */}
+              {/* COD / Bykea & inDrive Delivery Notice */}
               <div className="mt-5 px-4 py-3 rounded-2xl bg-[#FFF3E6] border border-[#F2DFCE] flex items-start gap-2.5 text-xs text-[#3B1E0E]">
                 <Truck className="w-4 h-4 text-[#FF7315] shrink-0 mt-0.5" />
                 <div className="space-y-0.5">
