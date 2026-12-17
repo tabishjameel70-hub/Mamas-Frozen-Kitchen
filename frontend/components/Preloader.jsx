@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import samosaImg from '../assets/samosa.jpeg';
-import heroImg from '../assets/hero.png';
+import samosaImg from '../src/assets/samosa.jpeg';
+import heroImg from '../src/assets/hero.png';
 
 const MARQUEE_ITEMS = [
   'MAMA’S FROZEN KITCHEN',
