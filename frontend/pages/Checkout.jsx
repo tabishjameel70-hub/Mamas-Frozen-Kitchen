@@ -14,7 +14,8 @@ import {
   FileText,
   Copy,
   Check,
-  Receipt,
+  Upload,
+  X,
 } from 'lucide-react';
 
 const getSessionId = () => {
@@ -60,6 +61,14 @@ const EASYPAISA_DETAILS = {
   accountTitle: 'Shazma Shakir',
 };
 
+const readFileAsDataUrl = (file) =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+
 export default function Checkout() {
   const navigate = useNavigate();
 
@@ -69,6 +78,9 @@ export default function Checkout() {
   const [errorMsg, setErrorMsg] = useState('');
   const [placedOrder, setPlacedOrder] = useState(null);
   const [copiedNumber, setCopiedNumber] = useState(false);
+
+  const [tidImageFile, setTidImageFile] = useState(null);
+  const [tidImagePreview, setTidImagePreview] = useState('');
 
   const [formData, setFormData] = useState({
     fullName: '',
@@ -80,7 +92,6 @@ export default function Checkout() {
     streetAddress: '',
     nearestLandmark: '',
     paymentMethod: 'COD',
-    easypaisaTid: '',
     orderNotes: '',
   });
 
@@ -117,6 +128,36 @@ export default function Checkout() {
     if (errorMsg) setErrorMsg('');
   };
 
+  const clearTidImage = () => {
+    setTidImageFile(null);
+    setTidImagePreview('');
+  };
+
+  const handleTidImageChange = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      setErrorMsg('Please upload a valid image file (JPG, PNG, WEBP) of your TID receipt.');
+      return;
+    }
+
+    const maxBytes = 5 * 1024 * 1024;
+    if (file.size > maxBytes) {
+      setErrorMsg('TID receipt image must be smaller than 5 MB.');
+      return;
+    }
+
+    setErrorMsg('');
+    setTidImageFile(file);
+    try {
+      const dataUrl = await readFileAsDataUrl(file);
+      setTidImagePreview(dataUrl);
+    } catch {
+      setErrorMsg('Could not preview the selected image. Please try another file.');
+    }
+  };
+
   const handleCopyEasyPaisa = async () => {
     try {
       await navigator.clipboard.writeText(EASYPAISA_DETAILS.accountNumber);
@@ -137,50 +178,86 @@ export default function Checkout() {
       return;
     }
 
-    const trimmedTid = formData.easypaisaTid.trim();
-    if (formData.paymentMethod === 'EasyPaisa' && !trimmedTid) {
-      setErrorMsg('Please enter your EasyPaisa TID (Transaction ID) before placing the order.');
+    if (formData.paymentMethod === 'EasyPaisa' && !tidImageFile && !tidImagePreview) {
+      setErrorMsg('Please upload your EasyPaisa TID receipt image before placing the order.');
       return;
     }
 
     setSubmitting(true);
     try {
-      const payload = {
-        customer: {
-          fullName: formData.fullName,
-          phone: formData.phone.replace(/[\s-]/g, ''),
-          whatsapp:
-            formData.whatsapp.replace(/[\s-]/g, '') ||
-            formData.phone.replace(/[\s-]/g, ''),
-          email: formData.email,
-        },
-        shippingAddress: {
-          city: formData.city,
-          area: formData.area,
-          streetAddress: formData.streetAddress,
-          nearestLandmark: formData.nearestLandmark,
-        },
-        paymentMethod: formData.paymentMethod,
-        paymentDetails:
-          formData.paymentMethod === 'EasyPaisa'
-            ? {
-                tid: trimmedTid,
-                accountNumber: EASYPAISA_DETAILS.accountNumber,
-                accountTitle: EASYPAISA_DETAILS.accountTitle,
-                receiptStatus: 'Pending Verification',
-              }
-            : null,
-        orderNotes: formData.orderNotes,
+      const customerPayload = {
+        fullName: formData.fullName,
+        phone: formData.phone.replace(/[\s-]/g, ''),
+        whatsapp:
+          formData.whatsapp.replace(/[\s-]/g, '') ||
+          formData.phone.replace(/[\s-]/g, ''),
+        email: formData.email,
       };
+
+      const shippingPayload = {
+        city: formData.city,
+        area: formData.area,
+        streetAddress: formData.streetAddress,
+        nearestLandmark: formData.nearestLandmark,
+      };
+
+      const paymentDetailsPayload =
+        formData.paymentMethod === 'EasyPaisa'
+          ? {
+              accountNumber: EASYPAISA_DETAILS.accountNumber,
+              accountTitle: EASYPAISA_DETAILS.accountTitle,
+              receiptStatus: 'Pending Verification',
+              receiptImage: tidImagePreview,
+            }
+          : null;
+
+      let requestBody;
+      let extraHeaders = {};
+
+      if (formData.paymentMethod === 'EasyPaisa' && tidImageFile) {
+        const fd = new FormData();
+        fd.append('customer', JSON.stringify(customerPayload));
+        fd.append('shippingAddress', JSON.stringify(shippingPayload));
+        fd.append('paymentMethod', formData.paymentMethod);
+        fd.append('paymentDetails', JSON.stringify(paymentDetailsPayload));
+        fd.append('orderNotes', formData.orderNotes);
+        fd.append('tidReceipt', tidImageFile);
+        fd.append('receiptImage', tidImagePreview);
+        requestBody = fd;
+        extraHeaders = { 'Content-Type': 'multipart/form-data' };
+      } else {
+        requestBody = {
+          customer: customerPayload,
+          shippingAddress: shippingPayload,
+          paymentMethod: formData.paymentMethod,
+          paymentDetails: paymentDetailsPayload,
+          orderNotes: formData.orderNotes,
+        };
+      }
 
       const { data } = await axios.post(
         `${import.meta.env.VITE_API_URL}/api/checkout`,
-        payload,
-        { headers: { 'session-id': getSessionId() } }
+        requestBody,
+        {
+          headers: {
+            'session-id': getSessionId(),
+            ...extraHeaders,
+          },
+        }
       );
 
       if (data.success) {
-        setPlacedOrder(data.order);
+        const confirmedOrder = {
+          ...data.order,
+          paymentDetails: {
+            ...(data.order?.paymentDetails || {}),
+            receiptImage:
+              data.order?.paymentDetails?.receiptImage ||
+              data.order?.receiptImage ||
+              tidImagePreview,
+          },
+        };
+        setPlacedOrder(confirmedOrder);
         setCartItems([]);
       }
     } catch (error) {
@@ -192,8 +269,10 @@ export default function Checkout() {
 
   /* ================= ORDER CONFIRMATION RECEIPT ================= */
   if (placedOrder) {
-    const submittedTid =
-      placedOrder.paymentDetails?.tid || formData.easypaisaTid.trim();
+    const receiptSrc =
+      placedOrder.paymentDetails?.receiptImage ||
+      placedOrder.receiptImage ||
+      tidImagePreview;
 
     return (
       <div className="min-h-screen bg-[#FFF3E6] text-[#3B1E0E] py-12 px-4 flex items-center justify-center">
@@ -223,11 +302,7 @@ export default function Checkout() {
               <span className="font-extrabold">{placedOrder.paymentMethod}</span>
             </div>
             {placedOrder.paymentMethod === 'EasyPaisa' && (
-              <div className="pt-2 border-t border-dashed border-[#E8D2BF] space-y-1">
-                <div className="flex justify-between">
-                  <span className="text-[#7A543B] font-semibold">Submitted TID</span>
-                  <span className="font-black text-[#FF7315]">{submittedTid}</span>
-                </div>
+              <div className="pt-2 border-t border-dashed border-[#E8D2BF] space-y-2">
                 <div className="flex justify-between">
                   <span className="text-[#7A543B] font-semibold">EasyPaisa Number</span>
                   <span className="font-black text-[#3B1E0E]">
@@ -240,6 +315,18 @@ export default function Checkout() {
                     {EASYPAISA_DETAILS.accountTitle}
                   </span>
                 </div>
+                {receiptSrc && (
+                  <div className="pt-1">
+                    <span className="block text-xs font-bold text-[#7A543B] mb-1.5">
+                      Uploaded TID Receipt
+                    </span>
+                    <img
+                      src={receiptSrc}
+                      alt="EasyPaisa TID Receipt"
+                      className="w-full max-h-48 object-contain rounded-xl border border-[#E8D2BF] bg-white"
+                    />
+                  </div>
+                )}
               </div>
             )}
             <div className="flex justify-between">
@@ -480,11 +567,10 @@ export default function Checkout() {
                         type="button"
                         key={option.id}
                         onClick={() => {
-                          setFormData((prev) => ({
-                            ...prev,
-                            paymentMethod: option.id,
-                            easypaisaTid: option.id === 'EasyPaisa' ? prev.easypaisaTid : '',
-                          }));
+                          setFormData((prev) => ({ ...prev, paymentMethod: option.id }));
+                          if (option.id !== 'EasyPaisa') {
+                            clearTidImage();
+                          }
                           if (errorMsg) setErrorMsg('');
                         }}
                         className={`p-4 rounded-2xl border text-left transition-all cursor-pointer flex items-start gap-3 ${
@@ -554,27 +640,55 @@ export default function Checkout() {
                     </div>
 
                     <div>
-                      <label
-                        htmlFor="easypaisaTid"
-                        className="block text-xs font-extrabold uppercase tracking-wider text-[#6E4932] mb-1.5"
-                      >
-                        EasyPaisa TID / Receipt ID *
+                      <label className="block text-xs font-extrabold uppercase tracking-wider text-[#6E4932] mb-1.5">
+                        Upload TID Receipt Image *
                       </label>
-                      <div className="relative">
-                        <Receipt className="w-4 h-4 text-[#8C6A54] absolute left-3.5 top-1/2 -translate-y-1/2" />
-                        <input
-                          id="easypaisaTid"
-                          type="text"
-                          name="easypaisaTid"
-                          required={formData.paymentMethod === 'EasyPaisa'}
-                          value={formData.easypaisaTid}
-                          onChange={handleChange}
-                          placeholder="Enter Transaction ID (TID) from EasyPaisa receipt"
-                          className="w-full pl-10 pr-4 py-3 rounded-2xl bg-white border border-[#E8CBB2] text-sm font-bold text-[#3B1E0E] focus:outline-none focus:border-[#FF7315]"
-                        />
-                      </div>
-                      <p className="text-[11px] font-semibold text-[#7A543B] mt-1">
-                        Required before checkout. Admin will verify your TID receipt before proceeding.
+
+                      {!tidImagePreview ? (
+                        <label
+                          htmlFor="tidReceiptInput"
+                          className="flex flex-col items-center justify-center gap-2 p-5 rounded-2xl bg-white border-2 border-dashed border-[#E8CBB2] hover:border-[#FF7315] transition-colors cursor-pointer text-center"
+                        >
+                          <div className="w-10 h-10 rounded-xl bg-[#FFF3E6] text-[#FF7315] flex items-center justify-center">
+                            <Upload className="w-5 h-5" />
+                          </div>
+                          <span className="text-sm font-extrabold text-[#3B1E0E]">
+                            Click to upload EasyPaisa TID screenshot
+                          </span>
+                          <span className="text-xs font-medium text-[#7A543B]">
+                            PNG, JPG, or WEBP (max 5 MB)
+                          </span>
+                        </label>
+                      ) : (
+                        <div className="relative rounded-2xl overflow-hidden border border-[#E8CBB2] bg-white p-2.5">
+                          <button
+                            type="button"
+                            onClick={clearTidImage}
+                            aria-label="Remove TID receipt image"
+                            className="absolute top-4 right-4 z-10 w-8 h-8 rounded-full bg-black/70 hover:bg-black text-white flex items-center justify-center cursor-pointer"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                          <img
+                            src={tidImagePreview}
+                            alt="EasyPaisa TID receipt preview"
+                            className="w-full max-h-60 object-contain rounded-xl"
+                          />
+                          <p className="text-xs font-bold text-[#6E4932] mt-2 truncate">
+                            {tidImageFile?.name || 'TID Receipt Image'}
+                          </p>
+                        </div>
+                      )}
+
+                      <input
+                        id="tidReceiptInput"
+                        type="file"
+                        accept="image/*"
+                        onChange={handleTidImageChange}
+                        className="sr-only"
+                      />
+                      <p className="text-[11px] font-semibold text-[#7A543B] mt-1.5">
+                        Required before checkout. Admin will review your TID receipt image before proceeding.
                       </p>
                     </div>
                   </div>

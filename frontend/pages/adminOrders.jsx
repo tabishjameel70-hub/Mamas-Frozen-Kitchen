@@ -70,11 +70,12 @@ const formatPKPhone = (phone = '') => {
   return digits.startsWith('92') ? digits : `92${digits}`;
 };
 
-const getOrderTid = (order) =>
-  order?.paymentDetails?.tid || order?.easypaisaTid || order?.tid || '';
-
 const getReceiptImage = (order) =>
-  order?.paymentDetails?.receiptUrl || order?.receiptImage || '';
+  order?.paymentDetails?.receiptImage ||
+  order?.paymentDetails?.receiptUrl ||
+  order?.receiptImage ||
+  order?.tidImage ||
+  '';
 
 export default function AdminOrders() {
   const navigate = useNavigate();
@@ -150,7 +151,6 @@ export default function AdminOrders() {
           paymentStatus: nextPaymentStatus,
           paymentDetails: {
             ...(order.paymentDetails || {}),
-            tid: getOrderTid(order),
             receiptStatus: decision,
           },
         },
@@ -158,11 +158,23 @@ export default function AdminOrders() {
       );
 
       if (data.success) {
+        const mergedOrder = {
+          ...data.order,
+          paymentDetails: {
+            ...(data.order.paymentDetails || {}),
+            receiptImage:
+              data.order.paymentDetails?.receiptImage ||
+              order.paymentDetails?.receiptImage ||
+              getReceiptImage(order),
+            receiptStatus:
+              data.order.paymentDetails?.receiptStatus || decision,
+          },
+        };
         setOrders((prev) =>
-          prev.map((ord) => (ord._id === order._id ? data.order : ord))
+          prev.map((ord) => (ord._id === order._id ? mergedOrder : ord))
         );
         if (selectedOrder?._id === order._id) {
-          setSelectedOrder(data.order);
+          setSelectedOrder(mergedOrder);
         }
       }
     } catch (error) {
@@ -175,7 +187,6 @@ export default function AdminOrders() {
                 paymentStatus: nextPaymentStatus,
                 paymentDetails: {
                   ...(ord.paymentDetails || {}),
-                  tid: getOrderTid(ord),
                   receiptStatus: decision,
                 },
               }
@@ -188,7 +199,6 @@ export default function AdminOrders() {
           paymentStatus: nextPaymentStatus,
           paymentDetails: {
             ...(prev.paymentDetails || {}),
-            tid: getOrderTid(prev),
             receiptStatus: decision,
           },
         }));
@@ -208,7 +218,7 @@ export default function AdminOrders() {
       !isEasyPaisaReceiptConfirmed(targetOrder)
     ) {
       setReceiptAlert(
-        `Order ${targetOrder.orderNumber}: EasyPaisa TID receipt has not been marked as "Receipt Received". Verify the receipt before moving to "${value}".`
+        `Order ${targetOrder.orderNumber}: EasyPaisa TID receipt has not been marked as "Receipt Received". Check the receipt image and confirm it before moving to "${value}".`
       );
       return;
     }
@@ -223,11 +233,21 @@ export default function AdminOrders() {
       );
 
       if (data.success) {
+        const mergedOrder = {
+          ...data.order,
+          paymentDetails: {
+            ...(data.order.paymentDetails || {}),
+            receiptImage:
+              data.order.paymentDetails?.receiptImage ||
+              targetOrder?.paymentDetails?.receiptImage ||
+              getReceiptImage(targetOrder),
+          },
+        };
         setOrders((prev) =>
-          prev.map((ord) => (ord._id === orderId ? data.order : ord))
+          prev.map((ord) => (ord._id === orderId ? mergedOrder : ord))
         );
         if (selectedOrder?._id === orderId) {
-          setSelectedOrder(data.order);
+          setSelectedOrder(mergedOrder);
         }
       }
     } catch (error) {
@@ -259,8 +279,6 @@ export default function AdminOrders() {
       .filter(Boolean)
       .join(', ');
 
-    const tid = getOrderTid(order);
-
     const message = [
       `Assalam-o-Alaikum *${order.customer?.fullName || 'Customer'}*! 🥟`,
       `Your order *${order.orderNumber}* from *Mama's Frozen Kitchen* (${order.orderStatus}):`,
@@ -270,7 +288,6 @@ export default function AdminOrders() {
       ``,
       `*Subtotal:* Rs. ${order.pricing?.totalAmount?.toLocaleString()}`,
       `*Payment Method:* ${order.paymentMethod} (${order.paymentStatus})`,
-      order.paymentMethod === 'EasyPaisa' && tid ? `*EasyPaisa TID:* ${tid}` : '',
       `*Delivery:* Via Bykea / inDrive (COD & rider fare vary according to your address — we will notify you with the rider fare shortly).`,
       addressLine ? `*Address:* ${addressLine}` : '',
       ``,
@@ -318,14 +335,12 @@ export default function AdminOrders() {
       const q = searchQuery.trim().toLowerCase();
       if (!q) return matchesStatus;
 
-      const tid = getOrderTid(order).toLowerCase();
       const matchesSearch =
         order.orderNumber?.toLowerCase().includes(q) ||
         order.customer?.fullName?.toLowerCase().includes(q) ||
         order.customer?.phone?.includes(q) ||
         order.shippingAddress?.city?.toLowerCase().includes(q) ||
-        order.shippingAddress?.area?.toLowerCase().includes(q) ||
-        tid.includes(q);
+        order.shippingAddress?.area?.toLowerCase().includes(q);
 
       return matchesStatus && matchesSearch;
     });
@@ -334,7 +349,6 @@ export default function AdminOrders() {
   const renderEasyPaisaReceiptBox = (order) => {
     if (!order || order.paymentMethod !== 'EasyPaisa') return null;
 
-    const tid = getOrderTid(order) || 'Not Provided';
     const receiptImg = getReceiptImage(order);
     const receiptStatus =
       receiptReviews[order._id] ||
@@ -347,11 +361,11 @@ export default function AdminOrders() {
     const confirmed = isEasyPaisaReceiptConfirmed(order);
 
     return (
-      <div className="mt-3 p-3.5 rounded-2xl bg-[#161616] border border-[#FF7315]/30 space-y-2.5 text-xs">
+      <div className="mt-3 p-4 rounded-2xl bg-[#161616] border border-[#FF7315]/30 space-y-3 text-xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 font-bold uppercase tracking-wider text-[#FF8533]">
             <Receipt className="w-3.5 h-3.5" />
-            <span>EasyPaisa TID Receipt</span>
+            <span>EasyPaisa TID Receipt Image</span>
           </span>
 
           <span
@@ -367,32 +381,36 @@ export default function AdminOrders() {
           </span>
         </div>
 
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-zinc-400">Submitted TID:</span>
-          <span className="font-mono font-extrabold text-white bg-[#222222] px-2.5 py-1 rounded-lg border border-white/10">
-            {tid}
-          </span>
-        </div>
-
-        {receiptImg && (
-          <div className="pt-1">
+        {receiptImg ? (
+          <div className="space-y-1.5">
             <a
               href={receiptImg}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-2 text-[#FF8533] hover:underline font-semibold"
+              className="block rounded-xl overflow-hidden border border-white/10 bg-[#1F1F1F]"
             >
               <img
                 src={receiptImg}
-                alt="EasyPaisa Receipt"
-                className="w-10 h-10 rounded-lg object-cover border border-white/10"
+                alt={`EasyPaisa TID receipt for ${order.orderNumber}`}
+                className="w-full max-h-64 object-contain mx-auto"
               />
-              <span>Open Uploaded Receipt Image</span>
             </a>
+            <a
+              href={receiptImg}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-block text-[#FF8533] hover:underline font-semibold"
+            >
+              Open full-size TID image in new tab
+            </a>
+          </div>
+        ) : (
+          <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-300 font-semibold">
+            No TID receipt image attached on this order.
           </div>
         )}
 
-        <div className="pt-2 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
+        <div className="pt-2.5 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
@@ -482,7 +500,7 @@ export default function AdminOrders() {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search order #, name, phone, TID, city or area..."
+              placeholder="Search order #, name, phone, city or area..."
               className="w-full bg-[#222222] border border-white/5 rounded-xl pl-11 pr-4 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[#FF7315]/60"
             />
           </div>
@@ -501,7 +519,7 @@ export default function AdminOrders() {
           <div>
             <h1 className="text-2xl font-bold tracking-tight">Orders Management</h1>
             <p className="text-xs text-zinc-400 mt-1">
-              Track customer deliveries, verify EasyPaisa TID receipts before advancing status, and send WhatsApp order receipts.
+              Track customer deliveries, inspect uploaded EasyPaisa TID receipt images before advancing status, and send WhatsApp order receipts.
             </p>
           </div>
 
@@ -606,14 +624,14 @@ export default function AdminOrders() {
                       <th className="py-4 px-5">City &amp; Area</th>
                       <th className="py-4 px-5">Items</th>
                       <th className="py-4 px-5">Total</th>
-                      <th className="py-4 px-5">Payment &amp; TID</th>
+                      <th className="py-4 px-5">Payment &amp; Receipt</th>
                       <th className="py-4 px-5">Order Status</th>
                       <th className="py-4 px-5 text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-white/5 text-sm">
                     {filteredOrders.map((order) => {
-                      const tid = getOrderTid(order);
+                      const receiptImg = getReceiptImage(order);
                       const receiptConfirmed = isEasyPaisaReceiptConfirmed(order);
 
                       return (
@@ -660,25 +678,41 @@ export default function AdminOrders() {
                           </td>
 
                           <td className="py-4 px-5 whitespace-nowrap">
-                            <span className="text-xs font-bold text-zinc-300 block">
-                              {order.paymentMethod}
-                            </span>
-                            {order.paymentMethod === 'EasyPaisa' && (
-                              <span className="block text-[11px] font-mono text-amber-300 mt-0.5">
-                                TID: {tid || 'Missing'}
-                              </span>
-                            )}
-                            <span
-                              className={`inline-block mt-1 px-2 py-0.5 rounded-md text-[10px] font-bold ${
-                                PAYMENT_BADGE_STYLES[order.paymentStatus] || ''
-                              }`}
-                            >
-                              {order.paymentMethod === 'EasyPaisa'
-                                ? receiptConfirmed
-                                  ? 'Receipt Received'
-                                  : order.paymentStatus || 'Pending'
-                                : order.paymentStatus}
-                            </span>
+                            <div className="flex items-center gap-2.5">
+                              {order.paymentMethod === 'EasyPaisa' && receiptImg && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setReceiptAlert('');
+                                    setSelectedOrder(order);
+                                  }}
+                                  title="Click to inspect TID receipt image"
+                                  className="w-10 h-10 rounded-lg overflow-hidden border border-white/15 bg-[#161616] shrink-0 cursor-pointer"
+                                >
+                                  <img
+                                    src={receiptImg}
+                                    alt="TID Receipt"
+                                    className="w-full h-full object-cover"
+                                  />
+                                </button>
+                              )}
+                              <div>
+                                <span className="text-xs font-bold text-zinc-300 block">
+                                  {order.paymentMethod}
+                                </span>
+                                <span
+                                  className={`inline-block mt-1 px-2 py-0.5 rounded-md text-[10px] font-bold ${
+                                    PAYMENT_BADGE_STYLES[order.paymentStatus] || ''
+                                  }`}
+                                >
+                                  {order.paymentMethod === 'EasyPaisa'
+                                    ? receiptConfirmed
+                                      ? 'Receipt Received'
+                                      : order.paymentStatus || 'Pending'
+                                    : order.paymentStatus}
+                                </span>
+                              </div>
+                            </div>
                           </td>
 
                           <td className="py-4 px-5 whitespace-nowrap">
@@ -820,7 +854,7 @@ export default function AdminOrders() {
                 </div>
               </div>
 
-              {/* EasyPaisa TID Receipt Verification Box */}
+              {/* EasyPaisa TID Receipt Image Verification Box */}
               {renderEasyPaisaReceiptBox(selectedOrder)}
 
               {/* Order Notes */}
