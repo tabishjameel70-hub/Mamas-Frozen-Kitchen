@@ -32,7 +32,7 @@ export default function ProductDetails() {
     const fetchProductDetails = async () => {
       try {
         const { data } = await axios.get(
-          `${import.meta.env.VITE_API_URL}/api/product-details/${id}`
+          `${import.meta.env.VITE_API_URL}/api/products/${id}`
         );
         if (data.success) {
           setProduct(data.product);
