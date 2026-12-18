@@ -7,15 +7,15 @@ const seedAdmin = async () => {
         console.log('⏳ Forcing bulletproof admin reset...');
         const bcrypt = require('bcrypt')
         // 1. Wipe out the brn admin account completel
-        await Admin.deleteMany({ email: 'iftikharanus45@gmail.com' })
+        await Admin.deleteMany({ email: 'shazmashazma845@gmail.com' })
         // 2. Generate the hash manually right here in main.js
         const salt = await bcrypt.genSalt(10);
         const hashedPassword = await bcrypt.hash('spideradmin1!', salt);
 
         // 3. Insert directly into MongoDB (Bypasses Mongoose models so it CANNOT fail)
         await   Admin.collection.insertOne({
-            name: 'Anas iftikhar',
-            email: 'iftikharanus45@gmail.com',
+            name: 'Shazma shakir',
+            email: 'shazmashazma845@gmail.com',
             password: hashedPassword,
             role: 'superadmin',
             isActive: true,

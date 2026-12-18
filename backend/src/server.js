@@ -17,12 +17,21 @@ const app = express();
 const port = process.env.PORT || 3000;
 
 const normalizeOrigin = (url = '') => url.trim().replace(/\/+$/, '');
-const allowedOrigins = [
-  'http://localhost:5173',
-  process.env.FRONTEND_URL,
-]
-  .filter(Boolean)
-  .map(normalizeOrigin);
+
+const envOrigins = (process.env.FRONTEND_URL || '')
+  .split(',')
+  .map(normalizeOrigin)
+  .filter(Boolean);
+
+const allowedOrigins = Array.from(
+  new Set([
+    'http://localhost:5173',
+    'https://www.mamasfoodkitchen.store',
+    'https://mamasfoodkitchen.store',
+    'https://frontend-jzk5.vercel.app',
+    ...envOrigins,
+  ].map(normalizeOrigin))
+);
 
 const corsOptions = {
   origin: (origin, callback) => {
